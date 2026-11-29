@@ -3,7 +3,7 @@
 Read this only when speed is the stated goal. It changes the order of the moves,
 not the principles: the answer is still the simpler design.
 
-*Sources: ch. 20 (designing for performance; measure before modifying; design
+*Sources: Refactoring ch. 2 (refactoring and performance); PSD ch. 20 (designing for performance; measure before modifying; design
 around the critical path), ch. 7 (shallow layers cost on the hot path).*
 
 ## The order
@@ -53,6 +53,24 @@ The Buffer rewrite in the book: the same moves made the class about twice as fas
 and 20% smaller. Fewer layers, fewer tests, less code. Any complexity that speed
 appears to require is a claim to measure and to keep behind the interface; if it
 does not show a gain, back it out.
+
+## Fowler's version of the same order
+
+Ch. 2 of *Refactoring* names three ways teams handle performance, and only the
+third works:
+
+1. **Time budgeting.** Every component gets a time budget it must not exceed. Right
+   for hard real time; overkill elsewhere.
+2. **Constant attention.** Every programmer optimises as they go. It slows
+   development and the gains are spread thin.
+3. **Tune after measuring.** Build it well-factored, then profile, find the small
+   part that costs the time, and tune there.
+
+Well-factored code helps in two ways. It frees the time for the tuning, and it
+gives the profiler finer granularity, so the hot spot is a small method rather
+than one large one. Refactoring first and tuning second leaves you ahead, which is
+why the order in this reference is measure, fundamental fix, then redesign the
+path.
 
 ## Where the idea is taken too far
 

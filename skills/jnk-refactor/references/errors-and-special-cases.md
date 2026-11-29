@@ -4,7 +4,7 @@ Read this when the code is shaped by its error paths: null checks, "not found"
 branches, boolean flags, magic empty values, configuration knobs, `try`/`catch`
 blocks that outnumber the normal path.
 
-*Sources: ch. 10 (define errors out of existence; masking; aggregation; just
+*Sources: Refactoring ch. 9–10 (guard clauses, null object, error code to exception); PSD ch. 10 (define errors out of existence; masking; aggregation; just
 crash; special cases), ch. 5.7 (defaults), ch. 8.2 (configuration parameters).*
 
 ## Why this is where complexity hides
@@ -61,6 +61,24 @@ masking it would leave callers unable to do their job.
 - Move a policy choice into the module as a computed default instead of exporting a
   configuration parameter.
 - Collect scattered handlers into the one place that can respond.
+
+## The moves behind the four techniques
+
+Each technique has a named move in `moves-conditionals.md` or `moves-calls.md`:
+
+- **Define it away** → `Replace Exception with Test` when the caller could check,
+  and a redefined contract when the case is normal rather than exceptional.
+- **Guard the special case** → `Replace Nested Conditional with Guard Clauses`
+  gives the rare path its own early exit and leaves the normal path flat.
+- **Remove the null** → `Introduce Null Object` when many call sites share one
+  fallback. When they each want something different, the test stays.
+- **Remove the flag** → `Remove Control Flag` replaces the variable with `break`,
+  `continue` or a `return` from an extracted method.
+- **Select by type** → `Replace Conditional with Polymorphism`, after
+  `Replace Type Code with Subclasses` or `State/Strategy`.
+
+Aim the exception at the level that can act on it. That is `Mask exceptions` when
+the low level can, and `Exception aggregation` when only the top can.
 
 ## Where the idea is taken too far
 

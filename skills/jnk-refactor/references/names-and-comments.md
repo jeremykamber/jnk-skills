@@ -3,7 +3,7 @@
 Read this when a name is vague, or hard to choose, or when a comment restates the
 line below it, or when the comment for a method has to be long to be complete.
 
-*Sources: ch. 13 (what comments describe; precision; intuition; interface
+*Sources: Refactoring ch. 10 (Rename Method), ch. 3 (Comments); PSD ch. 13 (what comments describe; precision; intuition; interface
 documentation), ch. 14 (choosing names), ch. 15 (comments first), ch. 16.2–16.6
 (maintaining comments).*
 
@@ -66,6 +66,22 @@ The rule: a comment describes what is not obvious from the code beside it. So
   commit message. A commit log is not where anyone looks while editing.
 - Scan the diff for stale comments before you commit. This is the cheapest place
   to catch them.
+
+## Rename first
+
+When a comment is doing a name's job, the name is wrong. `Rename Method` is in
+`moves-calls.md`, and it applies to variables, classes and parameters too.
+
+Fowler's sharpest version of this: when you feel the need to write a comment,
+first try to refactor so the comment becomes superfluous. Three outcomes:
+
+- the code is now clear, and the comment is gone;
+- the name carries the meaning, and the comment is shorter;
+- the comment survives because it states something the code cannot say — a
+  reason, a unit, a precondition, a link to an issue.
+
+The third case is the only one worth writing down, and it is the one a reader
+will thank you for.
 
 ## Where the idea is taken too far
 

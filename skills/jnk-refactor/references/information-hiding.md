@@ -3,7 +3,7 @@
 Read this when one decision, fact or data shape lives in two modules, when two
 files keep changing together, or when the code is split by the order it runs in.
 
-*Sources: ch. 5 (information hiding, leakage, temporal decomposition), ch. 6
+*Sources: Refactoring ch. 3, 7 (Divergent Change, Shotgun Surgery, Message Chains, Inappropriate Intimacy); PSD ch. 5 (information hiding, leakage, temporal decomposition), ch. 6
 (general-purpose modules), ch. 9.1–9.4.*
 
 ## The principle
@@ -78,6 +78,24 @@ need, its interface does not. Three questions keep it honest:
   structure.
 - **Split by knowledge**, not by step, when one module holds two unrelated
   decisions.
+
+## The two smells that measure the leak
+
+Fowler gives the leak two names by its direction, and both are measured in files
+changed per change:
+
+- **Divergent Change.** One class is edited for unrelated reasons, so it holds
+  several decisions. `Extract Class` puts each decision in one place.
+- **Shotgun Surgery.** One change edits many classes, so one decision is spread
+  across them. `Move Method`, `Move Field` and `Inline Class` collect it.
+
+The goal of both repairs is one link between a kind of change and a class. Read
+the classes that change together, not the classes that look similar.
+
+Two more names worth knowing: **Message Chains** (`a.getB().getC()`) couples the
+client to a navigation, and `Hide Delegate` breaks it. **Inappropriate Intimacy**
+is two classes reading each other's state; `Move Method` and `Extract Class`
+separate them.
 
 ## Where the idea is taken too far
 

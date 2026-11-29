@@ -4,7 +4,7 @@ Read this when a careful reader would guess wrong about what the code does, when
 two similar things are done differently, or when following one call means opening
 four files.
 
-*Sources: ch. 17 (consistency), ch. 18 (code should be obvious), ch. 19.6 (getters
+*Sources: Refactoring ch. 8, 17 (Primitive Obsession, consistency); PSD ch. 17 (consistency), ch. 18 (code should be obvious), ch. 19.6 (getters
 and setters), ch. 16.1 (stay strategic).*
 
 ## What obvious means
@@ -59,6 +59,28 @@ that fails the commit is how a convention survives the next new contributor.
   wants.
 - **Layout.** Whitespace groups the blocks of a method, and one blank line between
   a comment and its block is what makes the sequence readable.
+
+## Consistency is a reading property
+
+Fowler's ch. 17 makes the same case from the maintenance side: similar things in
+similar ways, so a reader can reuse what they learned in one place. Three
+requirements, and the third is the one that bites:
+
+1. Use the common name for the common purpose.
+2. Use it for nothing else.
+3. Keep the purpose narrow enough that every use behaves the same way.
+
+A name that covers two behaviours is the `block` bug: a logical block number used
+where a disk block number was wanted, and six months to find.
+
+Where the inconsistency is cheap to fix in one commit, fix it. Where it is not,
+match the convention and record the improvement. Half a migration is worse than
+either end.
+
+Three shapes from the same chapter look like one-off decisions and are not:
+**Primitive Obsession** (`Replace Data Value with Object`), **arrays used as
+records** (`Replace Array with Object`), and **magic numbers** (`Replace Magic
+Number with Symbolic Constant`).
 
 ## Where the idea is taken too far
 

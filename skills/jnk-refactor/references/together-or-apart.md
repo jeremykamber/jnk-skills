@@ -4,7 +4,7 @@ Read this when you are about to extract, split or merge: the same block appears
 twice, two methods cannot be read apart, one class mixes a general mechanism with
 one special use, or a method is long.
 
-*Sources: ch. 9 (better together or better apart; splitting and joining methods;
+*Sources: Refactoring ch. 3, 6 (Long Method, Large Class, Data Clumps, Feature Envy, Extract Method); PSD ch. 9 (better together or better apart; splitting and joining methods;
 special-general mixture; conjoined methods).*
 
 ## Split costs four things
@@ -76,6 +76,23 @@ made both ends readable.
 
 That is the shape to look for: a dedicated method, class or module whose every
 member has exactly one caller.
+
+## The four smells that ask this question
+
+Fowler's version of the same judgement, with the move that follows:
+
+- **Long Method.** Not a length problem. A method that needs a comment to explain
+  a block is two methods, and the block wants a name. `Extract Method`.
+- **Large Class.** Too many fields used by too many methods. `Extract Class` when
+  a subset travels together; `Extract Subclass` when only some instances use it.
+- **Data Clumps.** The same three values appear in many signatures. `Extract
+  Class` the group, then `Introduce Parameter Object` in the signatures.
+- **Feature Envy.** A method uses another object's data more than its own.
+  `Move Method`, or `Extract Method` then `Move Method` for the jealous part.
+
+All four are answered by moving code toward its data. That is also why the rule
+about splitting methods has no line count in it: the question is which side of the
+seam the reader needs.
 
 ## Where the idea is taken too far
 

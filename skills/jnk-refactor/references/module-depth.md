@@ -3,7 +3,7 @@
 Read this when the interface costs as much as the body: one-line wrappers, thin
 accessors, a class per noun, adjacent layers that offer the same abstraction.
 
-*Sources: ch. 4 (deep modules, classitis), ch. 5.7 (defaults), ch. 7.1–7.3
+*Sources: Refactoring ch. 3, 7, 16 (Lazy Class, Middle Man, getters and setters); PSD ch. 4 (deep modules, classitis), ch. 5.7 (defaults), ch. 7.1–7.3
 (pass-through methods, decorators), ch. 9.2.*
 
 ## The test that decides it
@@ -65,6 +65,22 @@ merge. Beyond the menu:
   never learn that way exists (ch. 5.7).
 - **Delete the needless export.** A symbol exported from a module that names it
   nowhere is interface paid for by nobody (`depth`: `needless-export`).
+
+## The mirror smells
+
+Fowler names the same defect from the other side, and the two names pair up:
+
+- **Lazy class.** A class that no longer earns its maintenance. `Inline Class`
+  folds it back into the class that uses it most; `Collapse Hierarchy` when it is
+  a subclass with nothing left.
+- **Middle man.** The class is mostly delegation. That is the pass-through flag
+  after the fact, and `Remove Middle Man` is the repair.
+- **Exposed representation.** Getters and setters put the fields on the interface
+  one line at a time. `Remove Setting Method` and `Hide Method` are the cheap
+  moves; a caller that only reads one field may want a method that answers its
+  question instead.
+
+The mechanics for each are in `moves-objects.md` and `moves-calls.md`.
 
 ## Where the idea is taken too far
 
