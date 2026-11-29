@@ -28,25 +28,30 @@ silently, and nothing moves without saying so.
 1. **Announce** — the files, the checkpoint, what it will not touch. Wait for go.
 
 2. **Red first** — write the failing test against the unfixed code and watch it
-   fail for the right reason. Then the smallest change that passes. Then tidy.
-   Tidy means one function, one job: reading the input, deciding what it means
-   and rendering the answer are three functions, not one helper with three
-   phases. A branch chain that picks a command, a state or a format is a table
-   and a one-line lookup, not a longer `if`.
+   fail for the right reason. Then the smallest change that passes. That is the
+   feature hat, and it stops here.
 
-3. **Checkpoint, scoped** — the slice's tests: the files it touched and the files
+3. **Tidy in the refactor hat** — one function, one job: reading the input,
+   deciding what it means and rendering the answer are three functions, not one
+   helper with three phases. A branch chain that picks a command, a state or a
+   format is a table and a one-line lookup, not a longer `if`. Tests pass before
+   this step and after it; a test that must change means the hat changed, so
+   this was a feature. Extract at the third use, never the first. If the tidy
+   goes wrong, revert to the checkpoint and replay it in smaller steps.
+
+4. **Checkpoint, scoped** — the slice's tests: the files it touched and the files
    that import them, `gates --changed` where the stack supports it. The full
    stack is `jnk-verify`'s job; `mutate-changed --full` is an audit, never a
    checkpoint. Show the output.
 
-4. **Exercise it** — run the real entry point and show what came back. Unit tests
+5. **Exercise it** — run the real entry point and show what came back. Unit tests
    are the weakest evidence; a path you could not reach is named unverified.
 
-5. **Review the risky slices** — when the route marked one, run the two seats in
+6. **Review the risky slices** — when the route marked one, run the two seats in
    `references/review-panel.md` over the slice's diff. Fix findings one at a
    time.
 
-6. **Teach** — where the code sits, the flow, the two decisions that matter, what
+7. **Teach** — where the code sits, the flow, the two decisions that matter, what
    is plumbing, the failure modes. Lead with what the gates flagged; that is
    where attention belongs.
 
@@ -56,7 +61,7 @@ silently, and nothing moves without saying so.
    reads, so the two cannot disagree. The gate flagged complexity in
    `match()`; it now delegates to `matchesDone()` and `matchesText()`."
 
-7. **Update the ledger**, commit a checkpoint (`git add -A && git commit -m
+8. **Update the ledger**, commit a checkpoint (`git add -A && git commit -m
    "wip: <slice>"` on the branch — the history is rewritten at the end), then
    start the next slice.
 

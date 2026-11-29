@@ -30,6 +30,11 @@ turns those checkpoints into the history a reviewer wants.
    default; add a short body only when the subject leaves a reviewer guessing.
    Read the `writing` skill before you write the message.
 
+   A `refactor` commit keeps behaviour frozen: name the move in the subject
+   (`extract matchesDone`), and put nothing else in that commit. A reason a
+   future reader will need again — why the odd branch exists, why the retry is
+   three — belongs in the code. The log is where a reader looks last.
+
    Bad: `fix: stuff` — names nothing, and the reviewer has to read the diff.
 
    Good: `fix(parser): keep the trailing newline in cell values`

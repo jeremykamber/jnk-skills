@@ -33,8 +33,11 @@ Escalating costs one skill run; guessing costs a rewrite.
    answer are three functions, not a helper with three phases; a body whose
    middle needs a comment to explain is two functions. A branch chain that picks
    a command, a state or a format is a table and a one-line lookup, not a longer
-   `if`. The next checkpoint inherits whatever you leave, and the function that
-   already does everything is the one that rots.
+   `if`. Keep the feature and the tidy in separate commits, with tests green
+   before the tidy and after it. Extract at the third use, not the first; when
+   the tidy needs a behaviour change, it is a second slice. The next checkpoint
+   inherits whatever you leave, and the function that already does everything is
+   the one that rots.
 
 3. **Checkpoint, scoped** — the tests for the files you touched and the files
    that import them: one test file, `gates --changed` where the stack supports
