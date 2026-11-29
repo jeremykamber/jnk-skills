@@ -44,11 +44,21 @@ the user's corrections, and the skill that owned each failure. A pattern counts
 at two occurrences. Turn each into the strongest mechanism that works: a rule, a
 type, a gate, a skill edit. Never more prose.
 
-## Nightly
+## Scheduled
 
-`scripts/eval-nightly.sh` runs this headless. It applies safe edits itself (typos,
-dead links, a clearer name) and queues foundational ones — a rule, a skill
-contract, a gate, anything under `tools/` — in a report for the human.
+`scripts/jnk-schedule.sh run --mode eval --project <dir>` runs this headless and
+scoped to one project. `scripts/jnk-scheduler.sh install eval --project <dir>
+--every week` puts it on a schedule.
+
+A scheduled pass is **report-only**: it applies no edits, creates no branch and
+commits nothing. It writes one report under `<project>/.ai/reports/` with the
+lens scores, the failures, and the smallest evidence-based edits, each tied to
+the moment that justifies it. Applying an edit is an interactive decision, so
+the human reads the report and runs the skill to approve it.
+
+An interactive pass may apply the safe edits itself (a typo, a dead link, a
+clearer name) and queue the foundational ones (a rule, a skill contract, a gate,
+anything under `tools/`).
 
 ## The question that outranks the rest
 
