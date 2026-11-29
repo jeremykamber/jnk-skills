@@ -14,8 +14,8 @@ time. This is the day-to-day.
 - **Small fix → `jnk-oneshot`. Anything else → `jnk-design` first.**
 - **Broken behaviour → `jnk-debug`.** Reproduce, gate the diagnosis, prove the
   fix on the original failure.
-- **A decision only you can make → `jnk-grill`.** One question at a time, with a
-  recommendation attached.
+- **A decision only you can make → `jnk-grill`.** Ask the whole frontier in
+  rounds, each question with a recommendation attached.
 - **Context at ~60% → finish the skill or `jnk-handoff`, then `jnk-pickup`.**
 - **A skill proves it worked by running `gates`.** Verification is a command, not
   a judgment.

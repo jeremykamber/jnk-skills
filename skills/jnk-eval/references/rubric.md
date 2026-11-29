@@ -17,7 +17,7 @@ Which skills were invoked, in what order (stats.json → skillInvocations)?
 - `jnk-commit` skipped: the work is unrecorded; check for checkpoint commits.
 - `jnk-oneshot` invoked: a legitimate compression of the arc, not skipped skills — but verify it stayed small and escalated when the change grew.
 - `jnk-debug` invoked: a legitimate mode — verify it reproduced before diagnosing, gated the diagnosis before fixing, and re-verified the original failure before declaring fixed.
-- `jnk-grill` fired in the middle of another skill: legal — it is a primitive, not a phase, and one of the few model-invoked skills in the set (the agent fires it itself at a decision tree). Verify it asked one question at a time, proposed answers, and handed back to the calling skill with the decisions applied. A grill that wandered into planning is the next skill's work in disguise.
+- `jnk-grill` fired in the middle of another skill: legal — it is a primitive, not a phase, and one of the few model-invoked skills in the set (the agent fires it itself at a decision tree). Verify it asked the frontier in rounds, each question numbered with its recommendation, never used the harness's question tool, and handed back to the calling skill with the decisions applied. A grill that wandered into planning is the next skill's work in disguise.
 - A skill's output handed to the next one without a gate? A skill started
   before the current one ended?
 
