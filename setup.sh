@@ -19,8 +19,18 @@ set -euo pipefail
 
 WF="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SKILL_DIRS=("$HOME/.agents/skills" "$HOME/.pi/agent/skills")
-# Where the machine reads its global agent rules from: the universal AGENTS.md
-# is linked here so every session, in every repo, loads it.
+# Where each agent harness reads its global instructions from, as dir:file. The
+# universal AGENTS.md is linked into every one of these, so every session, in
+# every repo, loads it. Add a harness here when you start using one: a harness
+# with no link loads no rules and says nothing about it.
+RULE_HOMES=(
+  "$HOME/.agents:AGENTS.md"
+  "$HOME/.pi/agent:AGENTS.md"
+  "$HOME/.omp/agent:AGENTS.md"
+  "$HOME/.config/opencode:AGENTS.md"
+)
+# The rulebook rules: the harness lists each rule by name and reads the body on
+# demand. Installed beside the global rules.
 RULE_DIRS=("$HOME/.agents")
 
 DRY=0
@@ -117,17 +127,19 @@ done
 
 echo
 echo "global rules"
-for dir in "${RULE_DIRS[@]}"; do
+for home in "${RULE_HOMES[@]}"; do
+  dir="${home%:*}"
+  file="${home##*:}"
   # Only install into an agent dir that already exists, and only where this
   # user can write: a root-owned ~/.agents needs one privileged run, and
   # failing here would abort the rest of setup for no reason.
   [ -d "$dir" ] || continue
   if [ ! -w "$dir" ]; then
-    echo "  skip     $dir/AGENTS.md — $dir is not writable; run once with sudo to link it" >&2
+    echo "  skip     $dir/$file — $dir is not writable; run once with sudo to link it" >&2
     continue
   fi
-  run ln -sfn "$WF/AGENTS.md" "$dir/AGENTS.md"
-  [ "$DRY" -eq 1 ] || echo "  linked   $dir/AGENTS.md"
+  run ln -sfn "$WF/AGENTS.md" "$dir/$file"
+  [ "$DRY" -eq 1 ] || echo "  linked   $dir/$file"
 done
 
 echo
@@ -155,8 +167,21 @@ done
 echo
 echo "check"
 if [ "$DRY" -eq 1 ]; then
-  echo "  would  check that gates and crap resolve"
+  echo "  would  check that the global rules resolve, and gates and crap resolve"
 else
+  # A moved checkout leaves every global-rules link dangling, and a dangling
+  # link loads as no rules at all. Fail here, not in a silent session.
+  for home in "${RULE_HOMES[@]}"; do
+    dir="${home%:*}"
+    file="${home##*:}"
+    [ -d "$dir" ] || continue
+    if [ "$(readlink "$dir/$file" 2>/dev/null)" = "$WF/AGENTS.md" ]; then
+      echo "  ok     $dir/$file"
+    else
+      echo "  MISSING  $dir/$file — that harness loads no global rules" >&2
+      exit 1
+    fi
+  done
   for tool in gates crap; do
     if command -v "$tool" >/dev/null 2>&1; then
       echo "  ok     $tool -> $(command -v "$tool")"
