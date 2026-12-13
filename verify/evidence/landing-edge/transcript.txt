@@ -1,0 +1,15 @@
+flow: landing-edge
+written: 2026-12-13T23:46:42.085Z
+captured events: 8
+raw capture requests: 8
+capture mechanisms per request: request+route, request
+
+#01  event=landing_cta_clicked  distinct_id=19157e4f-64ec-4a25-bb03-851f64d90ba4  runId=-  cta=hero  source=-  timestamp=2026-12-13T23:46:32.767Z  delivery=request+route
+#02  event=landing_cta_clicked  distinct_id=19157e4f-64ec-4a25-bb03-851f64d90ba4  runId=-  cta=hero  source=-  timestamp=2026-12-13T23:46:32.984Z  delivery=request+route
+#03  event=landing_cta_clicked  distinct_id=anon-1797205594269-k5ssbpa7kl  runId=-  cta=hero  source=-  timestamp=2026-12-13T23:46:34.269Z  delivery=request+route
+#04  event=landing_cta_clicked  distinct_id=     runId=-  cta=hero  source=-  timestamp=2026-12-13T23:46:35.602Z  delivery=request+route
+#05  event=landing_cta_clicked  distinct_id=0cc677b1-6e8c-4761-b97f-9399ebabef99  runId=-  cta=hero  source=-  timestamp=2026-12-13T23:46:36.985Z  delivery=request+route
+#06  event=landing_cta_clicked  distinct_id=16111b68-1e7f-4e21-a02e-dce01e153da9  runId=-  cta=hero  source=-  timestamp=2026-12-13T23:46:38.112Z  delivery=request+route
+#07  event=landing_cta_clicked  distinct_id=555a4619-321d-451f-b41b-e3c96cff3143  runId=-  cta=hero  source=-  timestamp=2026-12-13T23:46:39.418Z  delivery=request
+#08  event=landing_cta_clicked  distinct_id=17967b3a-6bbf-4ba3-a9eb-759a211702ac  runId=-  cta=hero  source=-  timestamp=2026-12-13T23:46:41.900Z  delivery=request+route
+

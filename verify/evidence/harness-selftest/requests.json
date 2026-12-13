@@ -1,0 +1,39 @@
+[
+  {
+    "url": "http://127.0.0.1:3501/i/v0/e/",
+    "method": "POST",
+    "resourceType": "ping",
+    "contentType": "application/json",
+    "body": {
+      "api_key": "phc_test",
+      "event": "landing_cta_clicked",
+      "distinct_id": "25491d3c-ac96-4b3a-abc3-1306a0308090",
+      "properties": {
+        "cta": "hero",
+        "$lib": "kynd"
+      },
+      "timestamp": "2026-12-13T23:38:41.524Z"
+    },
+    "sources": [
+      "request",
+      "route"
+    ],
+    "at": "2026-12-13T23:38:41.531Z"
+  },
+  {
+    "url": "http://127.0.0.1:3501/i/v0/e/",
+    "method": "POST",
+    "resourceType": "fetch",
+    "contentType": "application/json",
+    "body": {
+      "api_key": "phc_test",
+      "event": "probe_status",
+      "distinct_id": "probe"
+    },
+    "sources": [
+      "request",
+      "route"
+    ],
+    "at": "2026-12-13T23:38:41.647Z"
+  }
+]

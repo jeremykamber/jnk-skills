@@ -1,0 +1,47 @@
+{
+  "flow": "harness-selftest",
+  "writtenAt": "2026-12-13T23:38:41.692Z",
+  "sandbox": {
+    "name": "harness",
+    "dir": "/Users/jeremykamber/.codeaf/v3/projects/-Users-jeremykamber-Developer-repos-kynd/01M9RQTSN2BBG2NVJH7TGC7X0P/trees/18/verify/sandboxes/harness",
+    "port": 3401,
+    "url": "http://localhost:3401",
+    "bootMs": 21073,
+    "reused": false
+  },
+  "stub": {
+    "port": 3501,
+    "capturePath": "/i/v0/e/",
+    "calls": 0
+  },
+  "beacon": {
+    "sawBeacon": true,
+    "seenBy": "request+route",
+    "beaconSources": [
+      "request",
+      "route"
+    ],
+    "sawKeepaliveFetch": true,
+    "keepaliveSeenBy": "request+route",
+    "keepaliveSources": [
+      "request",
+      "route"
+    ],
+    "sent": {
+      "beaconQueued": true,
+      "fetchStatus": 200
+    },
+    "landingEventSeenBy": [
+      "request",
+      "route"
+    ]
+  },
+  "env": [
+    "NEXT_PUBLIC_POSTHOG_KEY=phc_test",
+    "NEXT_PUBLIC_POSTHOG_HOST=http://127.0.0.1:3501",
+    "IS_VPS=false",
+    "VPS_BACKEND_URL=http://127.0.0.1:3501",
+    "VPS_AUTH_TOKEN=<dummy>"
+  ],
+  "startedAt": "2026-12-13T23:38:41.691Z"
+}

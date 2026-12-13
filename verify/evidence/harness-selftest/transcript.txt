@@ -1,0 +1,8 @@
+flow: harness-selftest
+written: 2026-12-13T23:38:41.692Z
+captured events: 1
+raw capture requests: 2
+capture mechanisms per request: request+route
+
+#01  event=landing_cta_clicked  distinct_id=25491d3c-ac96-4b3a-abc3-1306a0308090  runId=-  cta=hero  source=-  timestamp=2026-12-13T23:38:41.524Z  delivery=request+route
+

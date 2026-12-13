@@ -1,0 +1,23 @@
+{
+  "flow": "landing-edge",
+  "writtenAt": "2026-12-13T23:46:42.085Z",
+  "sandbox": {
+    "name": "landing",
+    "url": "http://localhost:3402",
+    "port": 3402,
+    "reused": true
+  },
+  "ingestUrl": "http://127.0.0.1:3502/i/v0/e/",
+  "pageErrors": [],
+  "screenshots": [
+    "verify/evidence/landing-edge/01-anchor-jump.png",
+    "verify/evidence/landing-edge/02-after-keyboard-enter.png",
+    "verify/evidence/landing-edge/03-after-back-and-click.png",
+    "verify/evidence/landing-edge/04-private-mode-landing.png",
+    "verify/evidence/landing-edge/05-private-mode-after-click.png",
+    "verify/evidence/landing-edge/06-corrupt-id-landing.png",
+    "verify/evidence/landing-edge/07-beacon-refused-after-click.png",
+    "verify/evidence/landing-edge/08-ingest-refused-after-click.png",
+    "verify/evidence/landing-edge/09-cmd-click-original-tab.png"
+  ]
+}

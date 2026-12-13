@@ -1,0 +1,98 @@
+[
+  {
+    "api_key": "phc_test",
+    "event": "landing_cta_clicked",
+    "distinct_id": "a300097b-817a-43a7-9462-c5aab1f965b4",
+    "properties": {
+      "cta": "hero",
+      "$lib": "kynd"
+    },
+    "timestamp": "2026-12-13T23:50:10.450Z",
+    "_source": "request",
+    "_sources": [
+      "request",
+      "route"
+    ],
+    "_at": "2026-12-13T23:50:10.461Z"
+  },
+  {
+    "api_key": "phc_test",
+    "event": "landing_cta_clicked",
+    "distinct_id": "a300097b-817a-43a7-9462-c5aab1f965b4",
+    "properties": {
+      "cta": "footer",
+      "$lib": "kynd"
+    },
+    "timestamp": "2026-12-13T23:50:13.582Z",
+    "_source": "request",
+    "_sources": [
+      "request",
+      "route"
+    ],
+    "_at": "2026-12-13T23:50:13.584Z"
+  },
+  {
+    "api_key": "phc_test",
+    "event": "landing_cta_clicked",
+    "distinct_id": "a300097b-817a-43a7-9462-c5aab1f965b4",
+    "properties": {
+      "cta": "hero",
+      "$lib": "kynd"
+    },
+    "timestamp": "2026-12-13T23:50:14.365Z",
+    "_source": "request",
+    "_sources": [
+      "request",
+      "route"
+    ],
+    "_at": "2026-12-13T23:50:14.367Z"
+  },
+  {
+    "api_key": "phc_test",
+    "event": "landing_cta_clicked",
+    "distinct_id": "a300097b-817a-43a7-9462-c5aab1f965b4",
+    "properties": {
+      "cta": "footer",
+      "$lib": "kynd"
+    },
+    "timestamp": "2026-12-13T23:50:15.282Z",
+    "_source": "request",
+    "_sources": [
+      "request",
+      "route"
+    ],
+    "_at": "2026-12-13T23:50:15.288Z"
+  },
+  {
+    "api_key": "phc_test",
+    "event": "landing_cta_clicked",
+    "distinct_id": "anon-1797205816349-to825ze0du",
+    "properties": {
+      "cta": "hero",
+      "$lib": "kynd"
+    },
+    "timestamp": "2026-12-13T23:50:16.349Z",
+    "_source": "request",
+    "_sources": [
+      "request",
+      "route"
+    ],
+    "_at": "2026-12-13T23:50:16.355Z"
+  },
+  {
+    "api_key": "phc_test",
+    "event": "landing_cta_clicked",
+    "distinct_id": "anon-1797205817215-19ndmfgle2z",
+    "properties": {
+      "cta": "footer",
+      "$lib": "kynd"
+    },
+    "timestamp": "2026-12-13T23:50:17.215Z",
+    "_source": "request",
+    "_sources": [
+      "request",
+      "route"
+    ],
+    "_at": "2026-12-13T23:50:17.218Z"
+  }
+]
