@@ -1,0 +1,34 @@
+Kynd
+Personas
+Interviews
+Analyses
+Feedback
+Analyses
+1 completed · 1 failed · 1 in progress
+Run New Analysis
+IN PROGRESS
+Analysis — Pasted text
+In Progress
+Pasted text
+3 personas
+Dec 13, 04:56 PM
+0/3 analyses
+0%
+Cancel
+COMPLETED
+Analysis — Pasted text
+Completed
+Pasted text
+3 personas
+Dec 13, 04:56 PM
+·
+Dec 13, 04:56 PM
+FAILED
+Analysis — Pasted text
+Error
+Pasted text
+3 personas
+Dec 13, 04:56 PM
+·
+Dec 13, 04:56 PM
+stub pipeline failed on purpose

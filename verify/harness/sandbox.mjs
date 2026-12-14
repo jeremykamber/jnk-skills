@@ -31,9 +31,30 @@ export const SANDBOXES = path.join(T_ROOT, "verify", "sandboxes");
 export const EVIDENCE = path.join(T_ROOT, "verify", "evidence");
 export const NM_CACHE = path.join(SANDBOXES, "_nm-cache");
 
-/** The app under test. Read only; never written. */
+/**
+ * The app under test. Read only; never written.
+ *
+ * KYND_APP wins when set. Otherwise the task copy of the app is used when it
+ * exists (`verify/base-app`, source only), so a plain rerun tests the code this
+ * tree carries instead of whatever another worker has in the shared checkout.
+ */
+const LOCAL_APP = path.join(T_ROOT, "verify", "base-app");
+/** The shared checkout. Only its `node_modules` is read, to seed the cache. */
+const SHARED_APP = "/Users/jeremykamber/Developer/repos/kynd";
+
 export const APP_DIR =
-  process.env.KYND_APP || "/Users/jeremykamber/Developer/repos/kynd";
+  process.env.KYND_APP ||
+  (existsSync(path.join(LOCAL_APP, "package.json")) ? LOCAL_APP : SHARED_APP);
+
+/**
+ * Where to clone `node_modules` from. The app copy in this tree is source only,
+ * so dependencies come from the shared checkout, or from KYND_APP when that
+ * app carries its own.
+ */
+export function modulesSource() {
+  const own = path.join(APP_DIR, "node_modules");
+  return existsSync(path.join(own, "next")) ? APP_DIR : SHARED_APP;
+}
 
 const AUTH_LINE_B64 = "VlBTX0FVVEhfVE9LRU49dmVyaWZ5";
 
@@ -133,9 +154,10 @@ export async function ensureNodeModulesCache({ log = () => {} } = {}) {
   if (!mine) throw new Error(`node_modules cache: another clone never finished (${lock})`);
 
   try {
-    log(`cloning node_modules cache from ${APP_DIR} (800 MB on paper, clonefile in practice)`);
+    const source = modulesSource();
+    log(`cloning node_modules cache from ${source} (800 MB on paper, clonefile in practice)`);
     rmSync(NM_CACHE, { recursive: true, force: true });
-    cloneDir(path.join(APP_DIR, "node_modules"), NM_CACHE);
+    cloneDir(path.join(source, "node_modules"), NM_CACHE);
     if (!existsSync(path.join(NM_CACHE, "next"))) throw new Error("cache clone is missing next/");
     writeFileSync(ready, new Date().toISOString());
   } finally {

@@ -1,0 +1,450 @@
+diff --git a/src/app/(app)/dashboard/analyses/[id]/page.tsx b/src/app/(app)/dashboard/analyses/[id]/page.tsx
+index 584f273..746bed2 100644
+--- a/src/app/(app)/dashboard/analyses/[id]/page.tsx
++++ b/src/app/(app)/dashboard/analyses/[id]/page.tsx
+@@ -10,9 +10,10 @@ import { StepIndicator } from '@/components/custom/StepIndicator'
+ import { FeedbackButton } from '@/components/custom/FeedbackButton'
+ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+ import { Progress } from '@/components/ui/progress'
+-import { ArrowLeftIcon, ClockIcon, CheckCircleIcon, XCircleIcon, AlertTriangleIcon, ChevronDownIcon, ChevronRightIcon, UsersIcon, MessageCircleIcon, DownloadIcon, Loader2Icon, FileTextIcon, HelpCircleIcon } from 'lucide-react'
++import { ArrowLeftIcon, ClockIcon, CheckCircleIcon, XCircleIcon, AlertTriangleIcon, ChevronDownIcon, ChevronRightIcon, UsersIcon, MessageCircleIcon, DownloadIcon, Loader2Icon, FileTextIcon, HelpCircleIcon, SquareIcon } from 'lucide-react'
+ import { REPORT_DISCLAIMER } from '@/lib/reportDisclosure'
+ import { toast } from 'sonner'
++import { cancelAnalysisRun } from '@/ui/analysis/cancelAnalysisRun'
+ import { exportAnalysisAsPdf } from '@/lib/exportPdf'
+ import type { Persona } from '@/domain/entities/Persona'
+ import type { PersonaResponse } from '@/domain/entities/PersonaResponse'
+@@ -495,6 +496,37 @@ function SourceCard({ analysis }: { analysis: ArtifactAnalysis }) {
+   )
+ }
+ 
++/**
++ * Stops the run in front of the user. One call cancels it here and on the
++ * server, then the record leaves IN_PROGRESS, which unmounts this view.
++ */
++function CancelRunControl({ analysisId }: { analysisId: string }) {
++  const [isCancelling, setIsCancelling] = useState(false)
++
++  return (
++    <button
++      type="button"
++      disabled={isCancelling}
++      onClick={async () => {
++        if (isCancelling) return
++        setIsCancelling(true)
++        try {
++          const outcome = await cancelAnalysisRun(analysisId)
++          if (outcome.stopped) toast.success('Analysis cancelled')
++          else toast.message('Analysis cancelled', { description: outcome.message })
++        } finally {
++          setIsCancelling(false)
++        }
++      }}
++      className="inline-flex h-9 w-fit items-center justify-center gap-2 rounded-md border border-border bg-card px-4 text-sm font-medium text-muted-foreground transition-colors hover:border-border/80 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
++      aria-label="Cancel analysis"
++    >
++      <SquareIcon className="h-3.5 w-3.5" />
++      {isCancelling ? 'Cancelling...' : 'Cancel analysis'}
++    </button>
++  )
++}
++
+ function InProgressView({ analysis }: { analysis: ArtifactAnalysis }) {
+   const currentStep = getCurrentStep(analysis.currentStep)
+   const total = analysis.totalResponses ?? analysis.personaCount
+@@ -529,6 +561,7 @@ function InProgressView({ analysis }: { analysis: ArtifactAnalysis }) {
+             </div>
+             <Progress value={percent} className="h-1.5" />
+           </div>
++          <CancelRunControl analysisId={analysis.id} />
+         </CardContent>
+       </Card>
+ 
+diff --git a/src/app/(app)/dashboard/analyses/page.tsx b/src/app/(app)/dashboard/analyses/page.tsx
+index 8457655..93b0ee4 100644
+--- a/src/app/(app)/dashboard/analyses/page.tsx
++++ b/src/app/(app)/dashboard/analyses/page.tsx
+@@ -6,7 +6,7 @@ import { usePersonaStore } from '@/ui/stores/personaStore'
+ import { useAnalysisFlow } from '@/ui/hooks/useAnalysisFlow'
+ import Link from 'next/link'
+ import { useRouter, useSearchParams } from 'next/navigation'
+-import { ClockIcon, GlobeIcon, UsersIcon, CheckCircleIcon, XCircleIcon, AlertCircleIcon, XIcon, PlusIcon, UploadIcon, ImageIcon, LinkIcon, TargetIcon, HelpCircleIcon, FlaskConicalIcon, FileTextIcon } from 'lucide-react'
++import { ClockIcon, GlobeIcon, UsersIcon, CheckCircleIcon, XCircleIcon, AlertCircleIcon, XIcon, PlusIcon, UploadIcon, ImageIcon, LinkIcon, TargetIcon, HelpCircleIcon, FlaskConicalIcon, FileTextIcon, SquareIcon } from 'lucide-react'
+ import { Persona } from '@/domain/entities/Persona'
+ import { ArtifactTextError } from '@/domain/entities/ArtifactIntakeLimits'
+ import { analysisInputKind, analysisSourceLabel } from '@/domain/entities/ArtifactAnalysis'
+@@ -34,6 +34,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
+ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+ import { InlineRenamable } from '@/components/custom/InlineRenamable'
+ import { DESTRUCTIVE_CARD_CONTROL_CLASS } from '@/lib/utils'
++import { cancelAnalysisRun } from '@/ui/analysis/cancelAnalysisRun'
++import { toast } from 'sonner'
+ 
+ function AnalysisCard({ analysis }: { analysis: ArtifactAnalysis }) {
+   const router = useRouter()
+@@ -54,7 +56,7 @@ function AnalysisCard({ analysis }: { analysis: ArtifactAnalysis }) {
+   const sourceText = sourceKind === 'url' ? analysis.url : sourceLabel ?? ''
+ 
+   return (
+-    <div className="relative group">
++    <div className="relative group flex flex-col gap-2">
+       <div
+         role="button"
+         tabIndex={0}
+@@ -128,6 +130,22 @@ function AnalysisCard({ analysis }: { analysis: ArtifactAnalysis }) {
+           <p className="mt-2 text-xs text-destructive bg-destructive/10 p-2 rounded">{analysis.error}</p>
+         )}
+       </div>
++      {analysis.status === 'IN_PROGRESS' && (
++        <button
++          type="button"
++          onClick={async (e) => {
++            e.stopPropagation()
++            const outcome = await cancelAnalysisRun(analysis.id)
++            if (outcome.stopped) toast.success('Analysis cancelled')
++            else toast.message('Analysis cancelled', { description: outcome.message })
++          }}
++          className="inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:border-border/80 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
++          aria-label={'Cancel analysis ' + analysis.name}
++        >
++          <SquareIcon className="size-3" />
++          Cancel
++        </button>
++      )}
+       <button
+         type="button"
+         onClick={(e) => {
+diff --git a/src/components/custom/AnalysisProvider.tsx b/src/components/custom/AnalysisProvider.tsx
+index 1b9a00d..6a7667d 100644
+--- a/src/components/custom/AnalysisProvider.tsx
++++ b/src/components/custom/AnalysisProvider.tsx
+@@ -21,7 +21,7 @@ interface AnalysisContextValue {
+   isPending: boolean
+   analysisProgress: AnalysisProgress | null
+   handleAnalyzeArtifact: (personas: Persona[], input?: ArtifactInput, businessGoal?: string, researchQuestion?: string) => void
+-  handleCancel: () => Promise<void>
++  handleCancel: (analysisId?: string) => Promise<void>
+ }
+ 
+ const AnalysisContext = createContext<AnalysisContextValue | null>(null)
+diff --git a/b/src/ui/analysis/cancelAnalysisRun.ts b/src/ui/analysis/cancelAnalysisRun.ts
+new file mode 100644
+index 0000000..b53f899
+--- /dev/null
++++ b/src/ui/analysis/cancelAnalysisRun.ts
+@@ -0,0 +1,50 @@
++/**
++ * Cancel one analysis run, from any analysis surface.
++ *
++ * A cancel has two halves and they must not be separated: tell the backend to
++ * stop the work, then mark the durable record CANCELLED. One call does both so
++ * a new surface cannot wire its button to a half-cancel.
++ *
++ * Remote mode is the case this exists for. `cancelRequestAction` POSTs the run
++ * id to the VPS `/api/vps/requests`, so the abort reaches the server that is
++ * doing the work; locally it aborts that process's own request.
++ *
++ * If the backend call fails the record is still marked CANCELLED. The user's
++ * intent is to stop watching the run, and leaving it IN_PROGRESS forever is the
++ * defect this fixes. The failure is returned rather than thrown, so the caller
++ * can say the server did not confirm.
++ *
++ * No funnel event is emitted. `markCancelled` writes none, and the terminal
++ * writers refuse a record that is already CANCELLED, so a cancelled run gets no
++ * `run_completed` and no `run_failed`.
++ */
++import { cancelRequestAction } from '@/actions/cancelRequest'
++import { useAnalysisStore } from '@/ui/stores/analysisStore'
++
++export interface CancelOutcome {
++  /** True when the backend confirmed it stopped the run. */
++  stopped: boolean
++  message: string
++}
++
++export async function cancelAnalysisRun(analysisId: string): Promise<CancelOutcome> {
++  // Mark the record FIRST, before the network call. The click and the backend
++  // confirm are not instant: a server action can take seconds to compile on a
++  // cold dev server, and an answer that arrives in that window would complete
++  // the run the user just stopped. The user's intent wins the race, and every
++  // poller stops at once because the record is no longer IN_PROGRESS.
++  useAnalysisStore.getState().markCancelled(analysisId)
++
++  let stopped = false
++  let message = 'Analysis cancelled'
++
++  try {
++    const response = await cancelRequestAction(analysisId)
++    stopped = Boolean(response && response.success)
++    if (response && response.message) message = response.message
++  } catch (err) {
++    message = 'Cancelled here, but the server did not confirm: ' + (err as Error).message
++  }
++
++  return { stopped, message }
++}
+diff --git a/src/ui/hooks/useAnalysisFlow.ts b/src/ui/hooks/useAnalysisFlow.ts
+index 8096ebb..1db21e4 100644
+--- a/src/ui/hooks/useAnalysisFlow.ts
++++ b/src/ui/hooks/useAnalysisFlow.ts
+@@ -32,6 +32,7 @@ import { getProgressAction } from '@/actions/getProgress'
+ import { getScreenshotAction } from '@/actions/getScreenshot'
+ import { readStreamableValue } from '@ai-sdk/rsc'
+ import { track } from '@/lib/funnel'
++import { cancelAnalysisRun } from '@/ui/analysis/cancelAnalysisRun'
+ import type { AnalysisProgressStep } from '@/domain/entities/ArtifactAnalysis'
+ import { useAnalysisStore } from '@/ui/stores/analysisStore'
+ import { generateAnalysisName } from '@/domain/entities/ArtifactAnalysis'
+@@ -59,6 +60,8 @@ export function useAnalysisFlow(onSuccess?: (analyses: PersonaResponse[], synthe
+   const [analysisProgress, setAnalysisProgress] = useState<AnalysisProgress | null>(null)
+ 
+   const [currentRequestId, setCurrentRequestId] = useState<string | null>(null)
++  /** The store record this hook started; cancel by it clears this hook's view. */
++  const currentAnalysisIdRef = useRef<string | null>(null)
+   const abortControllerRef = useRef<AbortController | null>(null)
+   const mountedRef = useRef(true)
+ 
+@@ -69,18 +72,29 @@ export function useAnalysisFlow(onSuccess?: (analyses: PersonaResponse[], synthe
+     }
+   }, [])
+ 
+-  const handleCancel = async () => {
+-    const { cancelRequestAction } = await import('@/actions/cancelRequest')
+-    if (currentRequestId) {
+-      await cancelRequestAction(currentRequestId)
+-    }
+-    if (abortControllerRef.current) {
+-      abortControllerRef.current.abort()
++  /**
++   * Stop the run in flight for `analysisId`, or for the run this hook started.
++   *
++   * The store record carries the id from the first click, so any surface can
++   * cancel by id. Two halves, one call: the backend is told to stop, and the
++   * record goes CANCELLED (see `cancelAnalysisRun`). The poller is then aborted,
++   * so no answer that lands later can turn the cancelled run back into a
++   * COMPLETED or ERROR one.
++   */
++  const handleCancel = async (analysisId?: string) => {
++    const target = analysisId ?? currentAnalysisIdRef.current
++    if (!target) return
++    await cancelAnalysisRun(target)
++    if (target === currentAnalysisIdRef.current) {
++      if (abortControllerRef.current) {
++        abortControllerRef.current.abort()
++      }
++      currentAnalysisIdRef.current = null
++      setIsPending(false)
++      setCurrentRequestId(null)
++      setAnalysisProgress(null)
++      setError('Analysis cancelled by user')
+     }
+-    setIsPending(false)
+-    setCurrentRequestId(null)
+-    setAnalysisProgress(null)
+-    setError('Analysis cancelled by user')
+   }
+ 
+   const handleAnalyzeArtifact = (
+@@ -102,6 +116,7 @@ export function useAnalysisFlow(onSuccess?: (analyses: PersonaResponse[], synthe
+     setAnalysisProgress({ step: 'STARTING' })
+ 
+     const analysisId = `analysis-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`
++    currentAnalysisIdRef.current = analysisId
+     // One derivation of the record's source fields, used for the name as well.
+     const source = resolvedInput.type === 'text'
+       ? { kind: 'text' as const, label: resolvedInput.label?.trim() || PASTED_TEXT_LABEL }
+@@ -223,9 +238,15 @@ export function useAnalysisFlow(onSuccess?: (analyses: PersonaResponse[], synthe
+           clearScreenshotPoll()
+         }
+ 
++        // The record is the truth: a cancel from ANY surface (this one, the list
++        // card, another tab) marks it CANCELLED, and polling must stop then
++        // rather than spend ten minutes on a run the user ended.
++        const settled = () =>
++          useAnalysisStore.getState().getAnalysis(analysisId)?.status !== 'IN_PROGRESS'
++
+         // Fallback polling for VPS / stream-disconnected
+         for (let attempt = 0; attempt < 600; attempt++) {
+-          if (!mountedRef.current || controller.signal.aborted) break
++          if (!mountedRef.current || controller.signal.aborted || settled()) break
+           await new Promise((r) => setTimeout(r, 1000))
+ 
+           if (attempt % 3 === 0) {
+diff --git a/b/src/ui/stores/__tests__/analysisCancel.test.ts b/src/ui/stores/__tests__/analysisCancel.test.ts
+new file mode 100644
+index 0000000..27ac5c2
+--- /dev/null
++++ b/src/ui/stores/__tests__/analysisCancel.test.ts
+@@ -0,0 +1,96 @@
++/**
++ * A cancelled run is final.
++ *
++ * These are the cases a user can reach but the browser flow cannot drive fast
++ * enough: cancelling twice, and an answer that arrives after the user has
++ * already stopped the run. Both must leave the record CANCELLED and emit NO
++ * run_completed and NO run_failed for that runId.
++ */
++import { describe, it, expect, beforeEach, vi } from 'vitest'
++import { useAnalysisStore } from '../analysisStore'
++import type { ArtifactAnalysis } from '@/domain/entities/ArtifactAnalysis'
++
++const track = vi.fn()
++vi.mock('@/lib/funnel', () => ({ track: (...args: unknown[]) => track(...args) }))
++
++function record(overrides?: Partial<ArtifactAnalysis>): ArtifactAnalysis {
++  return {
++    id: 'run-1',
++    inputKind: 'text',
++    label: 'brief.md',
++    text: 'Feature brief body.',
++    sourceFiles: [],
++    url: '',
++    name: 'Analysis — brief.md',
++    status: 'IN_PROGRESS',
++    createdAt: new Date().toISOString(),
++    ...overrides,
++  } as ArtifactAnalysis
++}
++
++describe('cancelling an analysis run', () => {
++  beforeEach(() => {
++    track.mockClear()
++    useAnalysisStore.setState({ analyses: [record()], dismissedAnalysisIds: [] })
++  })
++
++  it('marks the record CANCELLED and emits no terminal event', () => {
++    useAnalysisStore.getState().markCancelled('run-1')
++
++    const saved = useAnalysisStore.getState().getAnalysis('run-1')
++    expect(saved?.status).toBe('CANCELLED')
++    expect(saved?.completedAt).toBeTruthy()
++    expect(track).not.toHaveBeenCalled()
++  })
++
++  it('cancelling twice is a no-op, so the first terminal state wins', () => {
++    useAnalysisStore.getState().markCancelled('run-1')
++    const first = useAnalysisStore.getState().getAnalysis('run-1')?.completedAt
++
++    useAnalysisStore.getState().markCancelled('run-1')
++
++    const saved = useAnalysisStore.getState().getAnalysis('run-1')
++    expect(saved?.status).toBe('CANCELLED')
++    expect(saved?.completedAt).toBe(first)
++    expect(track).not.toHaveBeenCalled()
++  })
++
++  it('an answer that arrives after the cancel cannot revive the run', () => {
++    useAnalysisStore.getState().markCancelled('run-1')
++
++    useAnalysisStore.getState().markComplete('run-1', [{ personaId: 'p1' }] as never, null, null)
++
++    const saved = useAnalysisStore.getState().getAnalysis('run-1')
++    expect(saved?.status).toBe('CANCELLED')
++    expect(track).not.toHaveBeenCalled()
++  })
++
++  it('a failure that arrives after the cancel cannot overwrite it', () => {
++    useAnalysisStore.getState().markCancelled('run-1')
++
++    useAnalysisStore.getState().markError('run-1', 'fetch failed')
++
++    const saved = useAnalysisStore.getState().getAnalysis('run-1')
++    expect(saved?.status).toBe('CANCELLED')
++    expect(saved?.error).toBeUndefined()
++    expect(track).not.toHaveBeenCalled()
++  })
++
++  it('cancelling a run that already completed keeps it COMPLETED', () => {
++    useAnalysisStore.getState().markComplete('run-1', [{ personaId: 'p1' }] as never, null, null)
++    expect(useAnalysisStore.getState().getAnalysis('run-1')?.status).toBe('COMPLETED')
++    track.mockClear()
++
++    useAnalysisStore.getState().markCancelled('run-1')
++
++    expect(useAnalysisStore.getState().getAnalysis('run-1')?.status).toBe('COMPLETED')
++  })
++
++  it('still emits run_completed once for a run nobody cancelled', () => {
++    useAnalysisStore.getState().markComplete('run-1', [{ personaId: 'p1' }] as never, null, null)
++
++    expect(useAnalysisStore.getState().getAnalysis('run-1')?.status).toBe('COMPLETED')
++    expect(track).toHaveBeenCalledTimes(1)
++    expect(track.mock.calls[0][0]).toMatchObject({ name: 'run_completed', runId: 'run-1' })
++  })
++})
+diff --git a/src/ui/stores/analysisStore.ts b/src/ui/stores/analysisStore.ts
+index d7cec4a..b46eda1 100644
+--- a/src/ui/stores/analysisStore.ts
++++ b/src/ui/stores/analysisStore.ts
+@@ -40,6 +40,8 @@ interface AnalysisStoreState extends AnalysisPersistedState {
+   markComplete: (id: string, responses: PersonaResponse[], synthesis?: ArtifactSynthesis | null, profile?: ArtifactProfile | null) => void
+   markError: (id: string, error: string) => void
+   markCancelled: (id: string) => void
++  /** True when a terminal write must not overwrite this record's status. */
++  isSettled: (id: string) => boolean
+ }
+ 
+ const STORAGE_VERSION = 3;
+@@ -76,8 +78,21 @@ export const useAnalysisStore = create<AnalysisStoreState>()(
+ 
+       getAnalysis: (id) => get().analyses.find((a) => a.id === id),
+ 
++      /**
++       * True when the record is in a state a terminal write must not overwrite.
++       * CANCELLED is final; so are COMPLETED and ERROR, so a late answer cannot
++       * flap the record or emit a second terminal event.
++       */
++      isSettled: (id) => {
++        const status = get().getAnalysis(id)?.status
++        return status === 'CANCELLED' || status === 'COMPLETED' || status === 'ERROR'
++      },
++
+       markComplete: (id, responses, synthesis, profile) => {
+-        const startedInFlight = get().getAnalysis(id)?.status === 'IN_PROGRESS'
++        // A cancelled run is finished: its answer may still arrive from a
++        // poller that was already in flight when the user cancelled, and it
++        // must not resurrect the record or emit run_completed. Same for ERROR.
++        if (get().isSettled(id)) return
+         set((state) => ({
+           analyses: state.analyses.map((a) =>
+             a.id === id
+@@ -94,11 +109,11 @@ export const useAnalysisStore = create<AnalysisStoreState>()(
+               : a
+           ),
+         }))
+-        if (startedInFlight) track({ name: 'run_completed', source: 'analysis', runId: id, personaCount: responses.length })
++        track({ name: 'run_completed', source: 'analysis', runId: id, personaCount: responses.length })
+       },
+ 
+       markError: (id, error) => {
+-        const startedInFlight = get().getAnalysis(id)?.status === 'IN_PROGRESS'
++        if (get().isSettled(id)) return
+         set((state) => ({
+           analyses: state.analyses.map((a) =>
+             a.id === id
+@@ -111,10 +126,13 @@ export const useAnalysisStore = create<AnalysisStoreState>()(
+               : a
+           ),
+         }))
+-        if (startedInFlight) track({ name: 'run_failed', source: 'analysis', runId: id, reason: error })
++        track({ name: 'run_failed', source: 'analysis', runId: id, reason: error })
+       },
+ 
+-      markCancelled: (id) =>
++      markCancelled: (id) => {
++        // Cancelling twice, or cancelling a run that already answered, is a
++        // no-op: the first terminal state wins.
++        if (get().isSettled(id)) return
+         set((state) => ({
+           analyses: state.analyses.map((a) =>
+             a.id === id
+@@ -125,7 +143,8 @@ export const useAnalysisStore = create<AnalysisStoreState>()(
+                 }
+               : a
+           ),
+-        })),
++        }))
++      },
+     }),
+     {
+       name: 'analysis-storage',

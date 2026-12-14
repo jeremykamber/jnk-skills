@@ -1,0 +1,28 @@
+Kynd
+Personas
+Interviews
+Analyses
+Feedback
+Analyses
+Analysis — Pasted text
+In Progress
+Pasted text · 3 personas · Started 12/13/2026, 4:56:43 PM
+Run progress
+Initializing
+1
+Starting
+Initializing analysis
+2
+Capturing
+Loading the artifact
+3
+Analyzing
+Simulating persona responses
+RESPONSES
+0/3
+Cancel analysis
+Source
+Pasted text
+Read the analyzed text
+171 characters
+Run Analysis
