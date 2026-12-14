@@ -86,18 +86,32 @@ function isEnvFile(entry) {
   return !entry.endsWith(".example");
 }
 
+/**
+ * A free band to add to every port this run binds: the two ports below, plus
+ * the PostHog/stub pair a flow starts itself.
+ *
+ * VERIFY_PORT_OFFSET=N moves the whole band N ports up, so two runs on one
+ * machine never collide on 3403/3503. Without it the band is the reserved one.
+ */
+export function portOffset() {
+  const n = Number.parseInt(process.env.VERIFY_PORT_OFFSET ?? "0", 10);
+  return Number.isFinite(n) && n > 0 ? n : 0;
+}
+
 /** Reserved stub backend port per sandbox name, so reuse never rebinds. */
 export function stubPortForName(name) {
   const reserved = RESERVED_PORTS[name];
-  if (reserved) return reserved + 100;
+  if (reserved) return reserved + 100 + portOffset();
   return portForName(name) + 100;
 }
 
 export function portForName(name) {
-  if (RESERVED_PORTS[name]) return RESERVED_PORTS[name];
-  let h = 0;
-  for (const ch of String(name)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-  return 3410 + (h % 90);
+  const base = RESERVED_PORTS[name] ?? (() => {
+    let h = 0;
+    for (const ch of String(name)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+    return 3410 + (h % 90);
+  })();
+  return base + portOffset();
 }
 
 export function sandboxDir(name) {

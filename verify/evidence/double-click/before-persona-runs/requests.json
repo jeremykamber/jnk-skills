@@ -1,0 +1,393 @@
+[
+  {
+    "url": "http://127.0.0.1:4103/i/v0/e/",
+    "method": "POST",
+    "resourceType": "ping",
+    "contentType": "application/json",
+    "body": {
+      "api_key": "phc_test",
+      "event": "run_started",
+      "distinct_id": "11a96425-b294-43fd-aa9c-1b4a01f03162",
+      "properties": {
+        "source": "description",
+        "runId": "pt-stub-freeform-a1",
+        "personaCount": 7,
+        "$lib": "kynd"
+      },
+      "timestamp": "2026-12-14T05:52:42.968Z"
+    },
+    "sources": [
+      "request",
+      "route"
+    ],
+    "at": "2026-12-14T05:52:42.972Z"
+  },
+  {
+    "url": "http://127.0.0.1:4103/i/v0/e/",
+    "method": "POST",
+    "resourceType": "ping",
+    "contentType": "application/json",
+    "body": {
+      "api_key": "phc_test",
+      "event": "run_completed",
+      "distinct_id": "11a96425-b294-43fd-aa9c-1b4a01f03162",
+      "properties": {
+        "source": "description",
+        "runId": "pt-stub-freeform-a1",
+        "personaCount": 1,
+        "$lib": "kynd"
+      },
+      "timestamp": "2026-12-14T05:52:44.185Z"
+    },
+    "sources": [
+      "request",
+      "route"
+    ],
+    "at": "2026-12-14T05:52:44.200Z"
+  },
+  {
+    "url": "http://127.0.0.1:4103/i/v0/e/",
+    "method": "POST",
+    "resourceType": "ping",
+    "contentType": "application/json",
+    "body": {
+      "api_key": "phc_test",
+      "event": "run_started",
+      "distinct_id": "11a96425-b294-43fd-aa9c-1b4a01f03162",
+      "properties": {
+        "source": "description",
+        "runId": "pt-stub-survey-b1",
+        "personaCount": 4,
+        "$lib": "kynd"
+      },
+      "timestamp": "2026-12-14T05:52:49.646Z"
+    },
+    "sources": [
+      "request",
+      "route"
+    ],
+    "at": "2026-12-14T05:52:49.652Z"
+  },
+  {
+    "url": "http://127.0.0.1:4103/i/v0/e/",
+    "method": "POST",
+    "resourceType": "ping",
+    "contentType": "application/json",
+    "body": {
+      "api_key": "phc_test",
+      "event": "run_completed",
+      "distinct_id": "11a96425-b294-43fd-aa9c-1b4a01f03162",
+      "properties": {
+        "source": "description",
+        "runId": "pt-stub-survey-b1",
+        "personaCount": 1,
+        "$lib": "kynd"
+      },
+      "timestamp": "2026-12-14T05:52:50.674Z"
+    },
+    "sources": [
+      "request",
+      "route"
+    ],
+    "at": "2026-12-14T05:52:50.678Z"
+  },
+  {
+    "url": "http://127.0.0.1:4103/i/v0/e/",
+    "method": "POST",
+    "resourceType": "ping",
+    "contentType": "application/json",
+    "body": {
+      "api_key": "phc_test",
+      "event": "run_started",
+      "distinct_id": "11a96425-b294-43fd-aa9c-1b4a01f03162",
+      "properties": {
+        "source": "description",
+        "runId": "pt-stub-freeform-c1",
+        "personaCount": 3,
+        "$lib": "kynd"
+      },
+      "timestamp": "2026-12-14T05:52:55.450Z"
+    },
+    "sources": [
+      "request",
+      "route"
+    ],
+    "at": "2026-12-14T05:52:55.453Z"
+  },
+  {
+    "url": "http://127.0.0.1:4103/i/v0/e/",
+    "method": "POST",
+    "resourceType": "ping",
+    "contentType": "application/json",
+    "body": {
+      "api_key": "phc_test",
+      "event": "run_completed",
+      "distinct_id": "11a96425-b294-43fd-aa9c-1b4a01f03162",
+      "properties": {
+        "source": "description",
+        "runId": "pt-stub-freeform-c1",
+        "personaCount": 1,
+        "$lib": "kynd"
+      },
+      "timestamp": "2026-12-14T05:52:56.477Z"
+    },
+    "sources": [
+      "request",
+      "route"
+    ],
+    "at": "2026-12-14T05:52:56.479Z"
+  },
+  {
+    "url": "http://127.0.0.1:4103/i/v0/e/",
+    "method": "POST",
+    "resourceType": "ping",
+    "contentType": "application/json",
+    "body": {
+      "api_key": "phc_test",
+      "event": "run_started",
+      "distinct_id": "11a96425-b294-43fd-aa9c-1b4a01f03162",
+      "properties": {
+        "source": "description",
+        "runId": "pt-stub-dblclick-e1",
+        "personaCount": 2,
+        "$lib": "kynd"
+      },
+      "timestamp": "2026-12-14T05:52:58.065Z"
+    },
+    "sources": [
+      "request",
+      "route"
+    ],
+    "at": "2026-12-14T05:52:58.067Z"
+  },
+  {
+    "url": "http://127.0.0.1:4103/i/v0/e/",
+    "method": "POST",
+    "resourceType": "ping",
+    "contentType": "application/json",
+    "body": {
+      "api_key": "phc_test",
+      "event": "run_started",
+      "distinct_id": "11a96425-b294-43fd-aa9c-1b4a01f03162",
+      "properties": {
+        "source": "description",
+        "runId": "pt-stub-dblclick-e1",
+        "personaCount": 2,
+        "$lib": "kynd"
+      },
+      "timestamp": "2026-12-14T05:52:58.115Z"
+    },
+    "sources": [
+      "request",
+      "route"
+    ],
+    "at": "2026-12-14T05:52:58.116Z"
+  },
+  {
+    "url": "http://127.0.0.1:4103/i/v0/e/",
+    "method": "POST",
+    "resourceType": "ping",
+    "contentType": "application/json",
+    "body": {
+      "api_key": "phc_test",
+      "event": "run_completed",
+      "distinct_id": "11a96425-b294-43fd-aa9c-1b4a01f03162",
+      "properties": {
+        "source": "description",
+        "runId": "pt-stub-dblclick-e1",
+        "personaCount": 1,
+        "$lib": "kynd"
+      },
+      "timestamp": "2026-12-14T05:52:59.100Z"
+    },
+    "sources": [
+      "request",
+      "route"
+    ],
+    "at": "2026-12-14T05:52:59.103Z"
+  },
+  {
+    "url": "http://127.0.0.1:4103/i/v0/e/",
+    "method": "POST",
+    "resourceType": "ping",
+    "contentType": "application/json",
+    "body": {
+      "api_key": "phc_test",
+      "event": "run_started",
+      "distinct_id": "11a96425-b294-43fd-aa9c-1b4a01f03162",
+      "properties": {
+        "source": "description",
+        "runId": "pt-stub-dblclick-slow-e2",
+        "personaCount": 2,
+        "$lib": "kynd"
+      },
+      "timestamp": "2026-12-14T05:53:06.433Z"
+    },
+    "sources": [
+      "request",
+      "route"
+    ],
+    "at": "2026-12-14T05:53:06.436Z"
+  },
+  {
+    "url": "http://127.0.0.1:4103/i/v0/e/",
+    "method": "POST",
+    "resourceType": "ping",
+    "contentType": "application/json",
+    "body": {
+      "api_key": "phc_test",
+      "event": "run_completed",
+      "distinct_id": "11a96425-b294-43fd-aa9c-1b4a01f03162",
+      "properties": {
+        "source": "description",
+        "runId": "pt-stub-dblclick-slow-e2",
+        "personaCount": 1,
+        "$lib": "kynd"
+      },
+      "timestamp": "2026-12-14T05:53:07.452Z"
+    },
+    "sources": [
+      "request",
+      "route"
+    ],
+    "at": "2026-12-14T05:53:07.454Z"
+  },
+  {
+    "url": "http://127.0.0.1:4103/i/v0/e/",
+    "method": "POST",
+    "resourceType": "ping",
+    "contentType": "application/json",
+    "body": {
+      "api_key": "phc_test",
+      "event": "run_started",
+      "distinct_id": "11a96425-b294-43fd-aa9c-1b4a01f03162",
+      "properties": {
+        "source": "description",
+        "runId": "pt-stub-tick-f1",
+        "personaCount": 2,
+        "$lib": "kynd"
+      },
+      "timestamp": "2026-12-14T05:53:16.916Z"
+    },
+    "sources": [
+      "request",
+      "route"
+    ],
+    "at": "2026-12-14T05:53:16.919Z"
+  },
+  {
+    "url": "http://127.0.0.1:4103/i/v0/e/",
+    "method": "POST",
+    "resourceType": "ping",
+    "contentType": "application/json",
+    "body": {
+      "api_key": "phc_test",
+      "event": "run_started",
+      "distinct_id": "11a96425-b294-43fd-aa9c-1b4a01f03162",
+      "properties": {
+        "source": "description",
+        "runId": "pt-stub-tick-f2",
+        "personaCount": 2,
+        "$lib": "kynd"
+      },
+      "timestamp": "2026-12-14T05:53:17.016Z"
+    },
+    "sources": [
+      "request",
+      "route"
+    ],
+    "at": "2026-12-14T05:53:17.018Z"
+  },
+  {
+    "url": "http://127.0.0.1:4103/i/v0/e/",
+    "method": "POST",
+    "resourceType": "ping",
+    "contentType": "application/json",
+    "body": {
+      "api_key": "phc_test",
+      "event": "run_completed",
+      "distinct_id": "11a96425-b294-43fd-aa9c-1b4a01f03162",
+      "properties": {
+        "source": "description",
+        "runId": "pt-stub-tick-f1",
+        "personaCount": 1,
+        "$lib": "kynd"
+      },
+      "timestamp": "2026-12-14T05:53:17.037Z"
+    },
+    "sources": [
+      "request",
+      "route"
+    ],
+    "at": "2026-12-14T05:53:17.039Z"
+  },
+  {
+    "url": "http://127.0.0.1:4103/i/v0/e/",
+    "method": "POST",
+    "resourceType": "ping",
+    "contentType": "application/json",
+    "body": {
+      "api_key": "phc_test",
+      "event": "run_completed",
+      "distinct_id": "11a96425-b294-43fd-aa9c-1b4a01f03162",
+      "properties": {
+        "source": "description",
+        "runId": "pt-stub-tick-f2",
+        "personaCount": 1,
+        "$lib": "kynd"
+      },
+      "timestamp": "2026-12-14T05:53:17.055Z"
+    },
+    "sources": [
+      "request",
+      "route"
+    ],
+    "at": "2026-12-14T05:53:17.057Z"
+  },
+  {
+    "url": "http://127.0.0.1:4103/i/v0/e/",
+    "method": "POST",
+    "resourceType": "ping",
+    "contentType": "application/json",
+    "body": {
+      "api_key": "phc_test",
+      "event": "run_started",
+      "distinct_id": "11a96425-b294-43fd-aa9c-1b4a01f03162",
+      "properties": {
+        "source": "description",
+        "runId": "pt-stub-back-g1",
+        "personaCount": 2,
+        "$lib": "kynd"
+      },
+      "timestamp": "2026-12-14T05:53:27.947Z"
+    },
+    "sources": [
+      "request",
+      "route"
+    ],
+    "at": "2026-12-14T05:53:27.952Z"
+  },
+  {
+    "url": "http://127.0.0.1:4103/i/v0/e/",
+    "method": "POST",
+    "resourceType": "ping",
+    "contentType": "application/json",
+    "body": {
+      "api_key": "phc_test",
+      "event": "run_completed",
+      "distinct_id": "11a96425-b294-43fd-aa9c-1b4a01f03162",
+      "properties": {
+        "source": "description",
+        "runId": "pt-stub-back-g1",
+        "personaCount": 1,
+        "$lib": "kynd"
+      },
+      "timestamp": "2026-12-14T05:53:28.983Z"
+    },
+    "sources": [
+      "request",
+      "route"
+    ],
+    "at": "2026-12-14T05:53:28.987Z"
+  }
+]

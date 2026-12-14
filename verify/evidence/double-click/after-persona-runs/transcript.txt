@@ -1,0 +1,21 @@
+flow: persona-runs
+written: 2026-12-14T06:05:00.651Z
+captured events: 14
+raw capture requests: 14
+capture mechanisms per request: request+route
+
+#01  event=run_started  distinct_id=d97b5d77-755e-4d5d-9f9a-b0c0d2abb530  runId=pt-stub-freeform-a1  cta=-  source=description  personaCount=7  timestamp=2026-12-14T06:04:08.199Z  delivery=request+route
+#02  event=run_completed  distinct_id=d97b5d77-755e-4d5d-9f9a-b0c0d2abb530  runId=pt-stub-freeform-a1  cta=-  source=description  personaCount=1  timestamp=2026-12-14T06:04:09.438Z  delivery=request+route
+#03  event=run_started  distinct_id=d97b5d77-755e-4d5d-9f9a-b0c0d2abb530  runId=pt-stub-survey-b1  cta=-  source=description  personaCount=4  timestamp=2026-12-14T06:04:15.463Z  delivery=request+route
+#04  event=run_completed  distinct_id=d97b5d77-755e-4d5d-9f9a-b0c0d2abb530  runId=pt-stub-survey-b1  cta=-  source=description  personaCount=1  timestamp=2026-12-14T06:04:16.484Z  delivery=request+route
+#05  event=run_started  distinct_id=d97b5d77-755e-4d5d-9f9a-b0c0d2abb530  runId=pt-stub-freeform-c1  cta=-  source=description  personaCount=3  timestamp=2026-12-14T06:04:21.312Z  delivery=request+route
+#06  event=run_completed  distinct_id=d97b5d77-755e-4d5d-9f9a-b0c0d2abb530  runId=pt-stub-freeform-c1  cta=-  source=description  personaCount=1  timestamp=2026-12-14T06:04:22.338Z  delivery=request+route
+#07  event=run_started  distinct_id=d97b5d77-755e-4d5d-9f9a-b0c0d2abb530  runId=pt-stub-dblclick-e1  cta=-  source=description  personaCount=2  timestamp=2026-12-14T06:04:23.913Z  delivery=request+route
+#08  event=run_completed  distinct_id=d97b5d77-755e-4d5d-9f9a-b0c0d2abb530  runId=pt-stub-dblclick-e1  cta=-  source=description  personaCount=1  timestamp=2026-12-14T06:04:24.929Z  delivery=request+route
+#09  event=run_started  distinct_id=d97b5d77-755e-4d5d-9f9a-b0c0d2abb530  runId=pt-stub-dblclick-slow-e2  cta=-  source=description  personaCount=2  timestamp=2026-12-14T06:04:32.306Z  delivery=request+route
+#10  event=run_completed  distinct_id=d97b5d77-755e-4d5d-9f9a-b0c0d2abb530  runId=pt-stub-dblclick-slow-e2  cta=-  source=description  personaCount=1  timestamp=2026-12-14T06:04:33.333Z  delivery=request+route
+#11  event=run_started  distinct_id=d97b5d77-755e-4d5d-9f9a-b0c0d2abb530  runId=pt-stub-tick-f1  cta=-  source=description  personaCount=2  timestamp=2026-12-14T06:04:42.838Z  delivery=request+route
+#12  event=run_completed  distinct_id=d97b5d77-755e-4d5d-9f9a-b0c0d2abb530  runId=pt-stub-tick-f1  cta=-  source=description  personaCount=1  timestamp=2026-12-14T06:04:43.862Z  delivery=request+route
+#13  event=run_started  distinct_id=d97b5d77-755e-4d5d-9f9a-b0c0d2abb530  runId=pt-stub-back-g1  cta=-  source=description  personaCount=2  timestamp=2026-12-14T06:04:53.867Z  delivery=request+route
+#14  event=run_completed  distinct_id=d97b5d77-755e-4d5d-9f9a-b0c0d2abb530  runId=pt-stub-back-g1  cta=-  source=description  personaCount=1  timestamp=2026-12-14T06:04:54.902Z  delivery=request+route
+

@@ -1,0 +1,377 @@
+diff --git a/src/ui/hooks/__tests__/usePersonaFlow.test.ts b/src/ui/hooks/__tests__/usePersonaFlow.test.ts
+index c7e6f00c4..14b36bc87 100644
+--- a/src/ui/hooks/__tests__/usePersonaFlow.test.ts
++++ b/src/ui/hooks/__tests__/usePersonaFlow.test.ts
+@@ -99,4 +99,144 @@ describe("usePersonaFlow (ICP screen)", () => {
+     expect(result.current.personas).toEqual([strategyPersona]);
+     expect(result.current.lastCompletedBatchId).toBe(batch.id);
+   });
++
++  it("refuses a second submit while the first run is still in flight", async () => {
++    // A gate the test opens, so the run is observably mid-flight: the action
++    // has not returned yet and the stream has not reached DONE.
++    let openGate: () => void = () => {};
++    const gate = new Promise<void>((resolve) => {
++      openGate = resolve;
++    });
++    mockGeneratePersonasAction.mockImplementation(async () => {
++      await gate;
++      return {
++        runId: "run-gated",
++        streamData: (async function* () {
++          yield { step: "GENERATING_BACKSTORIES", completedCount: 0, totalCount: 1 };
++          yield { step: "DONE", personas: [strategyPersona] };
++        })(),
++      };
++    });
++
++    const { result } = renderHook(() => usePersonaFlow());
++    await act(async () => {
++      result.current.setCustomerProfile("B2B SaaS founders");
++    });
++
++    // Two presses inside one task: this is the same-tick double click the
++    // browser sends with clickCount 2. Both handlers read the state from the
++    // render before either press, so only a synchronous ref can refuse the
++    // second one.
++    act(() => {
++      result.current.handleGeneratePersonas();
++      result.current.handleGeneratePersonas();
++    });
++
++    expect(mockGeneratePersonasAction).toHaveBeenCalledTimes(1);
++    expect(result.current.isPending).toBe(true);
++
++    await act(async () => {
++      openGate();
++      await new Promise((r) => setTimeout(r, 300));
++    });
++
++    // A terminal state releases the guard, so the next run can start.
++    expect(result.current.personas).toEqual([strategyPersona]);
++    expect(result.current.isPending).toBe(false);
++
++    mockGeneratePersonasAction.mockResolvedValue({
++      runId: "run-second",
++      streamData: (async function* () {
++        yield { step: "DONE", personas: [strategyPersona] };
++      })(),
++    });
++    await act(async () => {
++      result.current.handleGeneratePersonas();
++      await new Promise((r) => setTimeout(r, 300));
++    });
++    expect(mockGeneratePersonasAction).toHaveBeenCalledTimes(2);
++  });
++
++  it("keeps the button disabled after a fast action returns, until the run settles", async () => {
++    // The measured defect: the action answers in the same tick, so the old
++    // guard released `isPending` while the stream was still open, and a press
++    // 50 ms later started a second run.
++    let releaseStream: () => void = () => {};
++    const streamGate = new Promise<void>((resolve) => {
++      releaseStream = resolve;
++    });
++    mockGeneratePersonasAction.mockResolvedValue({
++      runId: "run-fast",
++      streamData: (async function* () {
++        yield { step: "GENERATING_BACKSTORIES", completedCount: 0, totalCount: 1 };
++        await streamGate;
++        yield { step: "DONE", personas: [strategyPersona] };
++      })(),
++    });
++
++    const { result } = renderHook(() => usePersonaFlow());
++    await act(async () => {
++      result.current.setCustomerProfile("B2B SaaS founders");
++    });
++
++    await act(async () => {
++      result.current.handleGeneratePersonas();
++      await new Promise((r) => setTimeout(r, 300));
++    });
++
++    // The action returned and the stream is only part-way: that is the moment
++    // the old code re-enabled the form.
++    expect(mockGeneratePersonasAction).toHaveBeenCalledTimes(1);
++    expect(result.current.personaProgress?.step).toBe("GENERATING_BACKSTORIES");
++    expect(result.current.isPending).toBe(true);
++
++    // The second press of a double-click now arrives against a live run.
++    act(() => {
++      result.current.handleGeneratePersonas();
++    });
++    expect(mockGeneratePersonasAction).toHaveBeenCalledTimes(1);
++
++    await act(async () => {
++      releaseStream();
++      await new Promise((r) => setTimeout(r, 300));
++    });
++    expect(result.current.personas).toEqual([strategyPersona]);
++    expect(result.current.isPending).toBe(false);
++  });
++  it("releases the guard when a run never settles (the ceiling, not forever)", async () => {
++    vi.useFakeTimers();
++    try {
++      // A run the backend never settles: no DONE, no ERROR, no found result.
++      mockGeneratePersonasAction.mockResolvedValue({
++        runId: "run-stuck",
++        streamData: undefined,
++      });
++
++      const { result } = renderHook(() => usePersonaFlow());
++      await act(async () => {
++        result.current.setCustomerProfile("B2B SaaS founders");
++      });
++      await act(async () => {
++        result.current.handleGeneratePersonas();
++      });
++
++      expect(result.current.isPending).toBe(true);
++
++      // The poll budget is 300 x 2 s; the watchdog sits just past it.
++      await act(async () => {
++        vi.advanceTimersByTime(300 * 2000 + 60_000 + 1000);
++      });
++
++      expect(result.current.isPending).toBe(false);
++      expect(result.current.error).toMatch(/timed out/i);
++
++      // Released, so the next press is accepted rather than locked out.
++      act(() => {
++        result.current.handleGeneratePersonas();
++      });
++      expect(mockGeneratePersonasAction).toHaveBeenCalledTimes(2);
++    } finally {
++      vi.useRealTimers();
++    }
++  });
+ });
+diff --git a/src/ui/hooks/usePersonaFlow.ts b/src/ui/hooks/usePersonaFlow.ts
+index 81f92c52c..e70d15dab 100644
+--- a/src/ui/hooks/usePersonaFlow.ts
++++ b/src/ui/hooks/usePersonaFlow.ts
+@@ -12,9 +12,23 @@
+  * there first, and calls `onSuccess(personas)`. When the action returns no
+  * stream (remote/VPS) it stores the run id and a `useEffect` polls
+  * `getProgressAction` and the generation result every two seconds for up to 300
+- * attempts. `isPending` is released as soon as the action returns, since
+- * background runs are tracked by the `PersonaProgressToaster` rather than by
+- * this hook.
++ * attempts.
++ *
++ * One submit gesture starts one run. `isPending` is the submit guard, and it
++ * spans the WHOLE run, not the request: the form stays disabled from the press
++ * until the run reaches a terminal state (`DONE`/`ERROR` on the stream, a found
++ * result or an error on the poll, a thrown action, an explicit cancel). Two
++ * reasons it cannot end at the action's return:
++ *
++ * - a fast backend re-enables the button while the run is still going, so the
++ *   second press of a double-click starts a second billed generation;
++ * - two presses inside one task both run before React commits a disabled flag,
++ *   so the refusal also needs a ref written synchronously at the press.
++ *
++ * A stuck run must not disable the form forever, so the guard also releases
++ * itself after `RUN_GUARD_TIMEOUT_MS`. That ceiling matches the poll loop's own
++ * budget (300 attempts x 2 s), and the release shows the same timeout error a
++ * poll run shows, so the user sees one story, not two.
+  */
+ 
+ import { useState, useEffect, useRef, useCallback } from 'react'
+@@ -29,6 +43,17 @@ import { track } from '@/lib/funnel'
+ 
+ export type PersonaProgressStep = 'BRAINSTORMING_PERSONAS' | 'GENERATING_BACKSTORIES' | 'ADDING_BEHAVIORAL_DEPTH' | 'GENERATING_INSIGHTS' | 'DONE' | 'ERROR'
+ 
++/**
++ * The longest a single run may hold the submit guard.
++ *
++ * It matches the remote poll loop's own limit (300 attempts, 2 s apart), so the
++ * watchdog and the poll timeout fire together. The cost of the ceiling: a run
++ * that hangs with no terminal signal keeps the form locked for eleven minutes.
++ * The alternative, releasing sooner, is what lets a second press start a second
++ * run, which is the defect this guard exists to stop.
++ */
++const RUN_GUARD_TIMEOUT_MS = 300 * 2000 + 60_000
++
+ export interface PersonaProgress {
+   step: PersonaProgressStep
+   streamingText?: string
+@@ -51,11 +76,52 @@ export function usePersonaFlow(onSuccess?: (personas: Persona[]) => void) {
+   const [lastCompletedBatchId, setLastCompletedBatchId] = useState<string | null>(null)
+   const abortControllerRef = useRef<AbortController | null>(null)
+   const mountedRef = useRef(true)
++  /**
++   * Set synchronously by the press, cleared only at a terminal state. React
++   * state cannot do this job: two presses in one task both read `isPending`
++   * as false, because the re-render that disables the button comes later.
++   */
++  const runInFlightRef = useRef(false)
++  const guardTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
++
++  /** End the guard: the run settled, the user cancelled, or the ceiling hit. */
++  const releaseRunGuard = useCallback(() => {
++    runInFlightRef.current = false
++    if (guardTimerRef.current) {
++      clearTimeout(guardTimerRef.current)
++      guardTimerRef.current = null
++    }
++    setIsPending(false)
++  }, [])
++
++  /** Start the guard: one run is in flight until it settles or the ceiling hits. */
++  const armRunGuard = useCallback(() => {
++    runInFlightRef.current = true
++    if (guardTimerRef.current) clearTimeout(guardTimerRef.current)
++    guardTimerRef.current = setTimeout(() => {
++      guardTimerRef.current = null
++      if (!runInFlightRef.current) return
++      runInFlightRef.current = false
++      setIsPending(false)
++      if (mountedRef.current) {
++        setError('Persona generation timed out. Please try again.')
++        setPersonaProgress(null)
++        abortControllerRef.current = null
++      }
++    }, RUN_GUARD_TIMEOUT_MS)
++  }, [])
+ 
+   useEffect(() => {
+     mountedRef.current = true
+     return () => {
+       mountedRef.current = false
++      // An unmounted form holds no run: the ref dies with the hook, and the
++      // watchdog timer would otherwise keep firing for eleven minutes.
++      if (guardTimerRef.current) {
++        clearTimeout(guardTimerRef.current)
++        guardTimerRef.current = null
++      }
++      runInFlightRef.current = false
+     }
+   }, [])
+ 
+@@ -66,14 +132,14 @@ export function usePersonaFlow(onSuccess?: (personas: Persona[]) => void) {
+     }
+     setPersonaProgress(null)
+     setError('Persona generation cancelled')
+-    setIsPending(false)
+-  }, [])
++    releaseRunGuard()
++  }, [releaseRunGuard])
+ 
+   const handleClearProgress = useCallback(() => {
+     setPersonaProgress(null)
+     abortControllerRef.current = null
+-    setIsPending(false)
+-  }, [])
++    releaseRunGuard()
++  }, [releaseRunGuard])
+ 
+   const [runId, setRunId] = useState<string | null>(null)
+ 
+@@ -125,6 +191,7 @@ export function usePersonaFlow(onSuccess?: (personas: Persona[]) => void) {
+               setPersonaProgress(null)
+               abortControllerRef.current = null
+             }
++            releaseRunGuard()
+             return
+           }
+ 
+@@ -145,12 +212,15 @@ export function usePersonaFlow(onSuccess?: (personas: Persona[]) => void) {
+               abortControllerRef.current = null
+             }
+             if (onSuccess) onSuccess(pollResult.personas)
++            releaseRunGuard()
+             return
+           }
+         } catch { /* retry */ }
+       }
+ 
+-      // Only set timeout error if we actually timed out (not cancelled)
++      // Only report a timeout, and only release the guard, for THIS run. A
++      // cleanup means a newer run replaced this one, and that run owns the
++      // guard: releasing here would unlock the form under it.
+       if (!cancelled && !controller?.signal.aborted) {
+         if (progressInterval) clearInterval(progressInterval)
+         if (mountedRef.current) {
+@@ -158,6 +228,7 @@ export function usePersonaFlow(onSuccess?: (personas: Persona[]) => void) {
+           setPersonaProgress(null)
+           abortControllerRef.current = null
+         }
++        releaseRunGuard()
+       }
+     })()
+ 
+@@ -165,11 +236,15 @@ export function usePersonaFlow(onSuccess?: (personas: Persona[]) => void) {
+       cancelled = true
+       if (progressInterval) clearInterval(progressInterval)
+     }
+-  }, [runId, customerProfile, onSuccess])
++  }, [runId, customerProfile, onSuccess, releaseRunGuard])
+ 
+   const handleGeneratePersonas = useCallback((promptOverride?: string) => {
+     const prompt = promptOverride ?? customerProfile
+     if (!prompt.trim()) return
++    // The synchronous refusal. It catches the second press of a double-click
++    // that lands before the disabled flag renders, and the second submit of a
++    // gesture whose first action already returned.
++    if (runInFlightRef.current) return
+ 
+     setError(null)
+     setRunId(null)
+@@ -177,6 +252,7 @@ export function usePersonaFlow(onSuccess?: (personas: Persona[]) => void) {
+     const controller = new AbortController()
+     abortControllerRef.current = controller
+     setPersonaProgress({ step: 'BRAINSTORMING_PERSONAS' })
++    armRunGuard()
+     setIsPending(true)
+ 
+     ;(async () => {
+@@ -189,7 +265,8 @@ export function usePersonaFlow(onSuccess?: (personas: Persona[]) => void) {
+         // After the action, not before: only a run the server accepted has an
+         // id, and that id is what joins this event to its run_completed.
+         track({ name: 'run_started', source: 'description', runId: id, personaCount })
+-        setIsPending(false) // core action returned — release loading state
++        // The action returning is not the run ending: `isPending` stays on
++        // until a terminal state, so a second press cannot start a second run.
+ 
+         if (id) {
+           usePersonaStore.getState().addActiveGeneration(id)
+@@ -205,6 +282,7 @@ export function usePersonaFlow(onSuccess?: (personas: Persona[]) => void) {
+                 setPersonaProgress(null)
+                 abortControllerRef.current = null
+               }
++              releaseRunGuard()
+               return
+             }
+ 
+@@ -227,6 +305,7 @@ export function usePersonaFlow(onSuccess?: (personas: Persona[]) => void) {
+                 abortControllerRef.current = null
+               }
+               if (onSuccess) onSuccess(update.personas)
++              releaseRunGuard()
+               return
+             }
+ 
+@@ -237,16 +316,20 @@ export function usePersonaFlow(onSuccess?: (personas: Persona[]) => void) {
+         } else if (id) {
+           setRunId(id)
+         }
++        // A run with no id never started (the action refused it), and a stream
++        // that ends with no DONE or ERROR is a failed run: either way this
++        // attempt is over, so release rather than hold the form to the ceiling.
++        if (!id) releaseRunGuard()
+       } catch (err) {
+-        setIsPending(false)
+         if (mountedRef.current && !controller.signal.aborted) {
+           setError((err as Error).message)
+           setPersonaProgress(null)
+           abortControllerRef.current = null
+         }
++        releaseRunGuard()
+       }
+     })()
+-  }, [customerProfile, personaCount, onSuccess])
++  }, [customerProfile, personaCount, onSuccess, armRunGuard, releaseRunGuard])
+ 
+   return {
+     customerProfile,

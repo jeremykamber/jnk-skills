@@ -1,0 +1,52 @@
+{
+  "flow": "persona-runs",
+  "writtenAt": "2026-12-14T06:05:00.652Z",
+  "sandbox": {
+    "name": "persona",
+    "url": "http://localhost:4003",
+    "port": 4003,
+    "bootMs": 17097,
+    "reused": false
+  },
+  "stubPort": 4103,
+  "capture": "fulfil:true in the route layer — a beacon body is readable only there",
+  "runIds": {
+    "freeformA": "pt-stub-freeform-a1",
+    "surveyB": "pt-stub-survey-b1",
+    "reloadC": "pt-stub-freeform-c1",
+    "doubleClickE": "pt-stub-dblclick-e1",
+    "backG": "pt-stub-back-g1"
+  },
+  "sameTickDoubleClick": {
+    "runStarted": 1,
+    "posts": 1,
+    "runIds": [
+      "pt-stub-tick-f1"
+    ]
+  },
+  "doubleClickFastBackend": {
+    "gapMs": 55,
+    "samplesBetween": 27,
+    "disabledSamplesBetween": 27,
+    "disabledAtPress2": true,
+    "runStarted": 1,
+    "posts": 1
+  },
+  "doubleClickSlowBackend": {
+    "gapMs": 59,
+    "samplesBetween": 28,
+    "disabledSamplesBetween": 28,
+    "disabledAtPress2": true,
+    "runStarted": 1,
+    "posts": 1,
+    "runIds": [
+      "pt-stub-dblclick-slow-e2"
+    ]
+  },
+  "stubCalls": {
+    "total": 40,
+    "generatePersonas": 7,
+    "personaResult": 17
+  },
+  "hydrateFailures": []
+}

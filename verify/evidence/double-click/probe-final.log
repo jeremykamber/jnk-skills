@@ -1,0 +1,22 @@
+[sandbox persona] copying app source into /Users/jeremykamber/.codeaf/v3/projects/-Users-jeremykamber-Developer-repos-kynd/01M9RQTSN2BBG2NVJH7TGC7X0P/trees/26/verify/sandboxes/persona
+[sandbox persona] cloning node_modules from cache (clonefile)
+[sandbox persona] wrote .env (5 lines)
+[sandbox persona] started bun next dev -p 4003 (pid 7451); waiting for HTTP 200
+[sandbox persona] up on http://localhost:4003 in 18285 ms
+sandbox http://localhost:4003 (reused=false); stub http://127.0.0.1:4103
+PASS  1 an unsettled run keeps the submit disabled long after the action returned
+        disabled=true after 5000 ms; label="Generating..."; polls for the run=7
+PASS  1 a forced press during an unsettled run starts no second run
+        POSTs=1; run_started=1; ids=["pt-probe-long-1"]; the one run kept polling (7 -> 11)
+PASS  2 the run's terminal state releases the form in place
+        after the result arrived the button reads "Generate Personas" and is enabled
+PASS  2 a new run is accepted after the previous run settled
+        run_started=1; POSTs=1; ids=["pt-probe-long-1"]
+PASS  3 a reload mid-run leaves the form usable (the guard is per page, not persisted)
+        disabled=false
+PASS  4 a failed run releases the submit guard and shows the error
+        submit usable again=true; error text nodes=3; screenshot=/Users/jeremykamber/.codeaf/v3/projects/-Users-jeremykamber-Developer-repos-kynd/01M9RQTSN2BBG2NVJH7TGC7X0P/trees/26/verify/evidence/guard-probe/4-error-released.png
+PASS  5 a survey double-click starts exactly one run
+        survey ready=true; POSTs=1; run_started=1; ids=["pt-probe-survey-1"]
+
+PROBE PASS (7/7)
