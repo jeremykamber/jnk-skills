@@ -177,6 +177,9 @@ Verify before you report:
 When a Markdown design file exists, link it and the HTML file to each other. Do
 not commit unless the user asks.
 
+When the user wants to move the design around or decide on it together, put it
+on an interactive board with `jnk-whiteboard` instead of a read-only page.
+
 ## Output
 
 Thread file written / the decision and its trade-off / the first-slice contract

@@ -108,9 +108,11 @@ The other skills cover the work beside those four:
 - `jnk-delegate` to hand work to another machine.
 - `jnk-interrogate` to test your own understanding of a repo.
 - `jnk-ui-design` and `jnk-verify-app` for interface work and scripted app runs.
+- `jnk-whiteboard` to lay a plan, design or set of options out as an interactive board the human edits and hands back.
 - `jnk-legacy` maps the older names to the current skills.
 
-Only `jnk-commit`, `jnk-grill`, `jnk-legacy`, and `writing` are model-invocable.
+Only `jnk-commit`, `jnk-grill`, `jnk-legacy`, `jnk-whiteboard`, and
+`writing` are model-invocable.
 A model-invocable skill costs its description in the prompt on every turn, and
 the choice of skill is yours.
 
