@@ -65,8 +65,10 @@ Everything else this workflow used to write is gone. A change produces:
 | `jnk-verify` | The gate stack, the real path exercised, the blast radius proved, the diff audited against `AGENTS.md`. |
 | `jnk-commit` | Checkpoints become a story of one-line conventional commits. |
 
-You start a beat; the agent follows it and stops at the next gate. Only `jnk-grill`, `jnk-legacy`, and `jnk-whiteboard` are model-invocable
-— every other skill's description would otherwise cost prompt tokens on every
+You start a beat; the agent follows it and stops at the next gate.
+
+Only `jnk-grill`, `jnk-legacy`, and `jnk-whiteboard` are model-invocable. Every
+other skill's description would otherwise cost prompt tokens on every
 turn, for a decision the user is making anyway.
 
 ## The gates
