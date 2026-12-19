@@ -30,22 +30,20 @@
   const saveStateEl = $('save-state');
   const undoBtn = $('undo-btn');
   const redoBtn = $('redo-btn');
-  const groupBtn = $('group-btn');
-  const briefBtn = $('brief-btn');
+  const lensSwitch = $('lens-switch');
   const suggestBtn = $('suggest-btn');
   const suggestCount = $('suggest-count');
   const handbackBtn = $('handback-btn');
-  const themeBtn = $('theme-btn');
-  const helpBtn = $('help-btn');
-  const historyBtn = $('history-btn');
-  const diffBtn = $('diff-btn');
-  const walkthroughBtn = $('walkthrough-btn');
+  const viewToggle = $('view-toggle');
   const quickEl = $('composer-quick');
   const stagingZone = $('staging-zone');
   const diffBar = $('diff-bar');
   const diffBarText = $('diff-bar-text');
   const diffBarClose = $('diff-bar-close');
   const diffLayer = $('diff-layer');
+  const groupPreviewLayer = $('group-preview-layer');
+  const groupBar = $('group-bar');
+  const groupBarText = $('group-bar-text');
   const walkthroughBar = $('walkthrough-bar');
   const walkthroughText = $('walkthrough-text');
   const walkthroughPrev = $('walkthrough-prev');
@@ -72,6 +70,14 @@
   const modalClose = $('modal-close');
   const contextEl = $('context');
   const toastEl = $('toast');
+  const emptyStateEl = $('empty-state');
+  const quickCreateEl = $('quick-create');
+  const pinPopover = $('pin-popover');
+  const pinText = $('pin-text');
+  const pinAdd = $('pin-add');
+  const pinCancel = $('pin-cancel');
+  const traceHint = $('trace-hint');
+  const edgeLabelEditor = $('edge-label-editor');
 
   /* ------------------------------- state ------------------------------- */
 
@@ -145,11 +151,51 @@
   let quickActionList = [];
   let walkthroughIndex = -1;
   let walkthroughOrder = [];
+  let lens = 'build';
+  let expandedNodes = new Set();
+  let sandboxVariant = {};
+  let sandboxFrame = {};
+  let pinTarget = null;
+  let pinDraft = null;
+  let pendingGroup = null;
+  let depHiddenId = null;
+  let traceState = null;
+  let editMode = false;
+  let leaveOpenAcknowledged = false;
+  let emptyStateDismissed = false;
+  let staleNodes = new Set();
+  let seenSourceHashes = {};
+  let snippetDiffs = {};
+  let quickCreateCtx = null;
+  let edgeEdit = null;
+  let syncTimer = null;
+  let initialAgentTurn = null;
+
+  const META_DEFAULT = { sources: {}, snippets: {}, missing: [] };
+  let sourceMeta = (() => {
+    try {
+      const el = $('board-meta');
+      if (!el) return META_DEFAULT;
+      const parsed = JSON.parse(el.textContent);
+      return Object.assign({}, META_DEFAULT, parsed, {
+        sources: (parsed && parsed.sources) || {},
+        snippets: (parsed && parsed.snippets) || {}
+      });
+    } catch (error) {
+      return META_DEFAULT;
+    }
+  })();
 
   const MIN_W = { note: 140, card: 180, stage: 140, node: 150, text: 120, column: 200, frame: 200 };
   const SNAP = 8;
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
   const snap = v => Math.round(v / SNAP) * SNAP;
+  const canEdit = () => !(state && state.readOnly) || editMode;
+  function guardEdit() {
+    if (canEdit()) return true;
+    toast('View only. Choose View only / Edit in the top bar to change this board.');
+    return false;
+  }
 
   /* ------------------------------ icons/esc ------------------------------ */
 
@@ -246,6 +292,15 @@
     return view.scale < 0.55 ? 'far' : 'near';
   }
 
+  // Four disclosure layers: Orbit, Shape, Contract, Code.
+  function zoomLevel() {
+    const scale = view.scale;
+    if (scale < 0.45) return 0;
+    if (scale < 0.75) return 1;
+    if (scale < 1.10) return 2;
+    return 3;
+  }
+
   function applyView() {
     worldEl.style.transform = `translate(${view.x}px, ${view.y}px) scale(${view.scale})`;
     const step = 24 * view.scale;
@@ -253,21 +308,23 @@
     canvasEl.style.backgroundPosition = `${view.x}px ${view.y}px`;
     zoomPct.textContent = `${Math.round(view.scale * 100)}%`;
     worldEl.style.setProperty('--inv-scale', String(1 / view.scale));
-    // Semantic zoom: below 55% the canvas drops detail text and keeps
-    // titles, so a large board still reads as an architecture.
     const far = zoomMode() === 'far';
-    const changed = canvasEl.dataset.zoom !== (far ? 'far' : 'near');
+    const level = zoomLevel();
+    const changed = canvasEl.dataset.zoom !== (far ? 'far' : 'near') || canvasEl.dataset.level !== String(level);
     canvasEl.dataset.zoom = far ? 'far' : 'near';
+    canvasEl.dataset.level = String(level);
     zoomPct.title = far
-      ? 'Outline zoom: card bodies and metadata are folded into titles. Click for 100%.'
+      ? 'Orbit view: frames, bands and concerns. Click for 100%.'
       : 'Reset to 100% (0)';
     if (changed && !renderingCanvas && nodesLayer.children.length) {
-      // Crossing the outline threshold changes measured card heights, so the
-      // edge layer and chip anchors are rebuilt against the visible boxes.
-      const boxes = liveBoxes || L.boxes;
+      // Crossing a disclosure layer changes measured heights, so the edge
+      // layer, chip anchors and diff ghosts are rebuilt against visible boxes.
+      const boxes = displayBoxes(liveBoxes || L.boxes);
       drawEdges(boxes);
       renderChips(boxes);
       if (diffOverlay) applyDiffOverlay();
+      applyTrace();
+      updateSelectionBar();
     }
   }
 
@@ -288,7 +345,7 @@
     const narrow = innerWidth < 700;
     const barInset = (diffOverlay || walkthroughIndex >= 0) ? 48 : 0;
     const insets = narrow
-      ? { top: 128 + barInset, bottom: 172, left: 24, right: 24 }
+      ? { top: 154 + barInset, bottom: 218, left: 64, right: 20 }
       : { top: 86 + barInset, bottom: 150, left: 96, right: 96 };
     const bw = Math.max(160, bounds.maxX - bounds.minX);
     const bh = Math.max(120, bounds.maxY - bounds.minY);
@@ -348,27 +405,104 @@
     return `<span class="${cls}" style="--sticker-bg: var(--note-${esc(color || 'butter')})">${iconSvg(icon || 'dot')}</span>`;
   }
 
+  function firstLine(text) {
+    return String(text || '')
+      .replace(/\*\*/g, '')
+      .split('\n')
+      .map(l => l.replace(/^\s*[-*]\s+/, '').trim())
+      .find(Boolean) || '';
+  }
+
+  function isRiskNode(n) {
+    return n.stamp === 'RISK' || n.stamp === 'QUESTION' || n.risk === true || n.color === 'rose';
+  }
+
+  function hasOpenQuestion(n) {
+    return state.proposals.some(p => p.status === 'open' && p.kind === 'question' && (
+      (p.targets || []).includes(n.id) ||
+      (p.edge && state.edges.some(e => e.id === p.edge && (e.from === n.id || e.to === n.id)))
+    ));
+  }
+
   function noteHTML(n, selected) {
     const check = n.check !== undefined
       ? `<button type="button" class="check" data-check aria-label="${n.check ? 'Mark as not done' : 'Mark as done'}" aria-pressed="${n.check ? 'true' : 'false'}">${iconSvg('check')}</button>`
       : '';
     const title = n.title ? `<div class="note-title" data-edit="title">${esc(n.title)}</div>` : '';
+    const ghost = n.ghost ? '<span class="ghost-tag">Maybe</span>' : '';
     const meta = (n.owner || n.meta)
       ? `<div class="note-meta" data-open-inspector title="Double-click to edit">${n.owner ? `<span>${esc(n.owner)}</span>` : ''}${n.meta ? `<span>${esc(n.meta)}</span>` : ''}</div>`
       : '';
     return `<div class="box" style="--note-bg: var(--note-${esc(n.color || 'butter')})" data-box>
       ${n.check !== undefined ? `<div class="note-row">${check}<div class="note-text" data-edit="text">${esc(n.text || '')}</div></div>` : `<div class="note-text" data-edit="text">${esc(n.text || '')}</div>`}
-      ${title}${meta}
+      ${title}${ghost}${meta}
     </div>`;
+  }
+
+  function sourceFileRefs(n) {
+    const refs = [];
+    for (const src of n.sources || []) {
+      if (src && (src.path || src.symbol)) refs.push(`${src.path || src.label || 'source'}${src.symbol ? ` · ${src.symbol}` : ''}`);
+    }
+    if (n.source && (n.source.path || n.source.symbol)) refs.push(`${n.source.path || ''}${n.source.symbol ? ` · ${n.source.symbol}` : ''}`);
+    return refs;
+  }
+
+  function codeDetailHTML(n) {
+    const peek = sourceMeta.snippets && sourceMeta.snippets[n.id];
+    const snippet = peek ? peek.text : (typeof n.code === 'string' ? n.code : '');
+    if (!snippet) return '';
+    const path = (peek && peek.path) || (n.source && n.source.path) || 'code';
+    const symbol = n.source && n.source.symbol ? ` · ${esc(n.source.symbol)}` : '';
+    const diff = snippetDiffs[n.id];
+    const diffHtml = diff
+      ? `<div class="code-diff"><div class="code-diff-head">Changed on disk</div>${lineDiffHTML(diff.before, diff.after)}</div>`
+      : '';
+    return `<div class="code-detail">
+      <div class="code-head"><span class="code-path">${esc(path)}${symbol}</span><span class="code-badge">Read only</span></div>
+      <pre class="code-peek"><code>${esc(snippet)}</code></pre>${diffHtml}
+    </div>`;
+  }
+
+  function lineDiffHTML(before, after) {
+    const a = String(before).split('\n');
+    const b = String(after).split('\n');
+    const rows = [];
+    const max = Math.max(a.length, b.length);
+    for (let i = 0; i < max && rows.length < 60; i++) {
+      const oldLine = a[i];
+      const newLine = b[i];
+      if (oldLine === newLine && oldLine !== undefined) rows.push(`<span class="dl-same">  ${esc(oldLine)}</span>`);
+      else {
+        if (oldLine !== undefined && oldLine !== newLine) rows.push(`<span class="dl-del">- ${esc(oldLine)}</span>`);
+        if (newLine !== undefined && oldLine !== newLine) rows.push(`<span class="dl-add">+ ${esc(newLine)}</span>`);
+      }
+    }
+    return `<pre class="line-diff">${rows.join('\n')}</pre>`;
   }
 
   function cardHTML(n) {
     const stamp = n.stamp ? `<span class="stamp stamp-${esc(n.stamp.toLowerCase())}">${esc(n.stamp)}</span>` : '';
-    const head = `<div class="card-head">${n.icon ? stickerHTML(n.icon, n.color, 'small') : ''}<div class="card-title" data-edit="title">${esc(n.title || '')}</div>${stamp}</div>`;
+    const roleClass = n.role ? ` role-${esc(String(n.role).toLowerCase().replace(/[^a-z0-9]+/g, '-'))}` : '';
+    const role = n.role ? `<span class="role-badge${roleClass}">${esc(n.role)}</span>` : '';
+    const head = `<div class="card-head">${n.icon ? stickerHTML(n.icon, n.color, 'small') : ''}<div class="card-title" data-edit="title">${esc(n.title || '')}</div>${role}${stamp}<button type="button" class="code-toggle" data-code-toggle="${esc(n.id)}" data-nodrag aria-label="Expand details and code peek" title="Expand details / code peek (&lt;/&gt;)">&lt;/&gt;</button></div>`;
+    const summaryText = n.summary || firstLine(n.body);
+    const summary = summaryText ? `<div class="card-summary">${esc(summaryText)}</div>` : '';
     const body = n.body ? `<div class="card-body" data-card-body>${rich(n.body)}</div>` : '';
+    const contractBits = [];
+    if (n.interface) contractBits.push(`<div class="contract-row contract-public"><span class="contract-label">Public interface</span><div>${rich(String(n.interface))}</div></div>`);
+    if (n.internals) contractBits.push(`<div class="contract-row contract-hidden"><span class="contract-label">Hidden inside</span><div>${rich(String(n.internals))}</div></div>`);
+    const leaks = Array.isArray(n.leaks) ? n.leaks : (n.leaks ? [n.leaks] : []);
+    if (leaks.length) contractBits.push(`<div class="contract-row contract-leaks"><span class="contract-label">Leaks</span>${leaks.map(l => `<span class="leak-tag">${esc(l)}</span>`).join('')}</div>`);
+    const refs = sourceFileRefs(n);
+    if (refs.length) contractBits.push(`<div class="contract-row contract-refs"><span class="contract-label">Files</span>${refs.map(r => `<code class="file-ref">${esc(r)}</code>`).join('')}</div>`);
+    const concerns = state.proposals.filter(p => p.status === 'open' && (p.targets || []).includes(n.id));
+    if (concerns.length) contractBits.push(`<div class="contract-row contract-concerns"><span class="contract-label">Open concerns</span>${concerns.map(p => `<span class="concern-tag">${esc(p.title)}</span>`).join('')}</div>`);
+    const contract = contractBits.length ? `<div class="card-contract">${contractBits.join('')}</div>` : '';
+    const code = codeDetailHTML(n);
     const sources = n.sources && n.sources.length
       ? `<div class="card-sources">${n.sources.map(s => {
-        const label = s.label || s.url || 'source';
+        const label = s.label || s.url || s.path || 'source';
         const link = s.url
           ? `<a class="src" href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${iconSvg('link')}<span>${esc(label)}</span></a>`
           : `<span class="src">${iconSvg('doc')}<span>${esc(label)}</span></span>`;
@@ -378,7 +512,7 @@
     const owner = n.owner ? `<span class="owner">${esc(n.owner)}</span>` : '';
     const meta = n.meta ? `<span class="meta-tag">${esc(n.meta)}</span>` : '';
     const foot = owner || meta ? `<div class="card-foot" data-open-inspector title="Double-click to edit">${owner}${meta}</div>` : '';
-    return `<div class="box" style="--note-bg: var(--note-${esc(n.color || 'paper')})" data-box>${head}${body}${sources}${foot}</div>`;
+    return `<div class="box" style="--note-bg: var(--note-${esc(n.color || 'paper')})" data-box>${head}${summary}${body}${contract}${code}${sources}${foot}</div>`;
   }
 
   function stageHTML(n) {
@@ -411,7 +545,112 @@
   }
 
   function frameHTML(n) {
+    if (n.optionKey) {
+      const pros = Array.isArray(n.pros) ? n.pros : [];
+      const cons = Array.isArray(n.cons) ? n.cons : [];
+      const affects = Array.isArray(n.affects) ? n.affects : [];
+      const archived = !!n.archived;
+      const chosen = !!n.chosen;
+      const action = chosen
+        ? '<span class="chosen-badge">Chosen · interface locked</span>'
+        : archived
+          ? '<span class="archived-pill">Archived</span>'
+          : `<button type="button" class="btn choose-option" data-choose-option="${esc(n.id)}" data-nodrag>Choose Option ${esc(n.optionKey)}</button>`;
+      const body = archived ? '' : `<div class="option-body">
+        ${pros.length ? `<div class="option-col pros"><span class="option-label">Pros</span><ul>${pros.map(p => `<li>${esc(p)}</li>`).join('')}</ul></div>` : ''}
+        ${cons.length ? `<div class="option-col cons"><span class="option-label">Cons</span><ul>${cons.map(p => `<li>${esc(p)}</li>`).join('')}</ul></div>` : ''}
+        ${affects.length ? `<div class="option-affects"><span class="option-label">Affects</span>${affects.map(a => `<span class="affect-tag">${esc(a)}</span>`).join('')}</div>` : ''}
+      </div>`;
+      return `<div class="frame-box option-frame${archived ? ' archived' : ''}${chosen ? ' chosen' : ''}">
+        <div class="option-head" data-box>
+          <span class="option-key">Option ${esc(n.optionKey)}</span>
+          <div class="frame-tab option-tab" data-edit="title">${esc(n.title || `Option ${n.optionKey}`)}</div>
+          ${action}
+        </div>
+        ${body}
+      </div>`;
+    }
     return `<div class="frame-box"><div class="frame-tab" data-edit="title">${esc(n.title || 'Frame')}</div></div>`;
+  }
+
+  function variantLabel(key) {
+    if (key === 'before') return 'Before';
+    if (key === 'a') return 'Option A';
+    if (key === 'b') return 'Option B';
+    return key;
+  }
+
+  function sandboxVariants(n) {
+    const out = [];
+    const push = (key, html, label) => {
+      if (typeof html === 'string' && html.trim()) out.push({ key, label: label || variantLabel(key), html });
+    };
+    const v = n.variants;
+    if (Array.isArray(v)) {
+      for (const item of v) if (item && typeof item === 'object') push(item.key || `v${out.length + 1}`, item.html, item.label);
+    } else if (v && typeof v === 'object') {
+      for (const key of ['before', 'a', 'b']) if (key in v) push(key, v[key]);
+      for (const key of Object.keys(v)) if (!['before', 'a', 'b'].includes(key)) push(key, v[key]);
+    }
+    if (!out.length && typeof n.html === 'string' && n.html.trim()) push('preview', n.html, 'Preview');
+    return out;
+  }
+
+  function activeVariant(n) {
+    const list = sandboxVariants(n);
+    if (!list.length) return { key: 'preview', label: 'Preview', html: '<!doctype html><body style="font:14px system-ui;padding:16px;color:#666">No preview yet.</body>' };
+    const chosen = sandboxVariant[n.id];
+    return list.find(v => v.key === chosen) || list[0];
+  }
+
+  function sandboxHTML(n) {
+    const list = sandboxVariants(n);
+    const active = activeVariant(n);
+    const frame = sandboxFrame[n.id] || n.sandboxFrame || 'desktop';
+    const variants = list.length > 1
+      ? `<div class="sandbox-variants" role="group" aria-label="Preview option" data-nodrag>${list.map(v =>
+        `<button type="button" class="variant-btn${v.key === active.key ? ' on' : ''}" data-variant="${esc(v.key)}" data-node="${esc(n.id)}" aria-pressed="${v.key === active.key ? 'true' : 'false'}">${esc(v.label)}</button>`).join('')}</div>`
+      : '';
+    const bridge = `<script>(function(){function pt(x,y){try{var f=window.frameElement;if(!f)return;var r=f.getBoundingClientRect();parent.postMessage({type:"wb-preview-pointer",x:r.left+x,y:r.top+y},"*");}catch(e){}}document.addEventListener("mousemove",function(e){pt(e.clientX,e.clientY);},{passive:true});document.addEventListener("keydown",function(e){if(e.key==="/"){try{var f=window.frameElement;var r=f.getBoundingClientRect();parent.postMessage({type:"wb-preview-key",key:"/",x:r.left+r.width/2,y:r.top+r.height/2},"*");e.preventDefault();}catch(err){}}},true);})();<\/script>`;
+    const srcdoc = bridge + active.html;
+    const pins = (n.pins || []).map((pin, i) => {
+      const x = Number.isFinite(Number(pin.x)) ? Number(pin.x) : 50;
+      const y = Number.isFinite(Number(pin.y)) ? Number(pin.y) : 50;
+      return `<button type="button" class="pin-dot" data-pin-dot="${esc(n.id)}" style="left:${x}%;top:${y}%" title="${esc(pin.text || 'Pinned question')}">${i + 1}</button>`;
+    }).join('');
+    return `<div class="sandbox-card" data-box>
+      <div class="sandbox-head">
+        <div class="sandbox-title" data-edit="title">${esc(n.title || 'Live UI preview')}</div>
+        <div class="sandbox-controls" data-nodrag>
+          ${variants}
+          <div class="sandbox-size" role="group" aria-label="Preview width">
+            <button type="button" class="size-btn${frame === 'desktop' ? ' on' : ''}" data-frame="desktop" data-node="${esc(n.id)}" title="Desktop width" aria-pressed="${frame === 'desktop' ? 'true' : 'false'}">Desktop</button>
+            <button type="button" class="size-btn${frame === 'mobile' ? ' on' : ''}" data-frame="mobile" data-node="${esc(n.id)}" title="Mobile width" aria-pressed="${frame === 'mobile' ? 'true' : 'false'}">Mobile</button>
+          </div>
+          <button type="button" class="pin-btn${pinTarget === n.id ? ' on' : ''}" data-pin-preview="${esc(n.id)}" data-nodrag title="Pin a question on this preview">Pin</button>
+          <button type="button" class="code-toggle" data-code-toggle="${esc(n.id)}" data-nodrag aria-label="Expand preview" title="Expand details">&lt;/&gt;</button>
+        </div>
+      </div>
+      ${n.subtitle ? `<div class="sandbox-sub" data-edit="subtitle">${esc(n.subtitle)}</div>` : ''}
+      <div class="sandbox-frame ${frame}${pinTarget === n.id ? ' pinning' : ''}">
+        <iframe class="sandbox-iframe" title="${esc(n.title || 'Interactive preview')}" sandbox="allow-scripts allow-forms allow-modals allow-same-origin" srcdoc="${esc(srcdoc)}"></iframe>
+        ${pins}
+        ${pinTarget === n.id ? `<div class="pin-overlay" data-pin-overlay="${esc(n.id)}" title="Click where you want to ask your question"></div>` : ''}
+      </div>
+      ${pinTarget === n.id ? '<div class="pin-tip">Click anywhere on the preview to drop a question pin.</div>' : ''}
+    </div>`;
+  }
+
+  function depSummaryHTML(n) {
+    if (depHiddenId === n.id || selection.size !== 1 || !selection.has(n.id)) return '';
+    const incoming = state.edges.filter(e => e.to === n.id).map(e => { const x = getNode(e.from); return x ? labelOf(x) : e.from; });
+    const outgoing = state.edges.filter(e => e.from === n.id).map(e => { const x = getNode(e.to); return x ? labelOf(x) : e.to; });
+    if (!incoming.length && !outgoing.length) return '';
+    const names = list => `${esc(list.slice(0, 3).join(', '))}${list.length > 3 ? ` +${list.length - 3}` : ''}`;
+    return `<div class="dep-summary" data-dep-summary title="Click the card again to hide">
+      ${incoming.length ? `<span class="dep-in">Needs: ${names(incoming)} upstream</span>` : '<span class="dep-in">Needs: nothing upstream</span>'}
+      ${outgoing.length ? `<span class="dep-out">Affects: ${names(outgoing)} downstream</span>` : '<span class="dep-out">Affects: nothing downstream</span>'}
+    </div>`;
   }
 
   function nodeInner(n) {
@@ -423,6 +662,7 @@
       case 'text': return textHTML(n);
       case 'column': return columnHTML(n);
       case 'frame': return frameHTML(n);
+      case 'sandbox': return sandboxHTML(n);
       default: return noteHTML(n);
     }
   }
@@ -434,7 +674,15 @@
     const classes = ['node', `kind-${n.kind}`, selected ? 'selected' : ''];
     if (n.kind === 'stage') classes.push(`status-${n.status || 'todo'}`);
     if (n.kind === 'note' && n.check === true) classes.push('is-done');
+    if (n.kind === 'note' && n.ghost) classes.push('ghost');
+    if (n.kind === 'frame' && n.optionKey) classes.push('option-frame-node');
+    if (n.archived) classes.push('option-archived');
+    if (n.chosen) classes.push('is-chosen');
     if (n.locked) classes.push('locked');
+    if (expandedNodes.has(n.id)) classes.push('expanded');
+    if (staleNodes.has(n.id)) classes.push('is-stale');
+    if (isRiskNode(n)) classes.push('is-risk');
+    if (hasOpenQuestion(n)) classes.push('has-open-question');
     if (openTargets && openTargets.has(n.id)) classes.push('has-suggestion');
     const isContainer = n.kind === 'frame' || n.kind === 'column';
     const sizeStyle = isContainer
@@ -446,7 +694,12 @@
     const lock = n.locked
       ? `<span class="lock-badge" title="Locked in place: unlock with L">${LOCK_SVG}</span>`
       : '';
-    return `<div class="${classes.filter(Boolean).join(' ')}" data-id="${esc(n.id)}" data-kind="${n.kind}" style="left:${b.x}px;top:${b.y}px;width:${b.w}px;${sizeStyle};--tilt:${tiltOf(n)}deg;z-index:${zIndexFor(n)}">${nodeInner(n)}${lock}${resize}</div>`;
+    const stale = staleNodes.has(n.id)
+      ? '<span class="stale-badge" title="A linked file changed on disk">Stale</span>'
+      : '';
+    const orbit = `<span class="orbit-marker" aria-hidden="true"><i class="orbit-dot"></i>${isRiskNode(n) || hasOpenQuestion(n) ? '<i class="orbit-concern"></i>' : ''}</span>`;
+    const dep = depSummaryHTML(n);
+    return `<div class="${classes.filter(Boolean).join(' ')}" data-id="${esc(n.id)}" data-kind="${n.kind}" style="left:${b.x}px;top:${b.y}px;width:${b.w}px;${sizeStyle};--tilt:${tiltOf(n)}deg;z-index:${zIndexFor(n)}">${orbit}${nodeInner(n)}${lock}${stale}${resize}${dep}</div>`;
   }
 
   function kindLabel(p) {
@@ -472,7 +725,7 @@
     const inv = 1 / view.scale;
     const gap = 6 * inv;
     const step = 34 * inv;
-    const CHIP_H = 30;
+    const CHIP_H = 30 * inv;
     const stack = {};
     const out = [];
     for (const p of open) {
@@ -542,16 +795,16 @@
   }
 
   function displayBoxes(boxes) {
-    if (canvasEl.dataset.zoom !== 'far') return boxes;
     const out = {};
     for (const id in boxes) out[id] = Object.assign({}, boxes[id]);
     for (const el of nodesLayer.querySelectorAll('.node')) {
-      const kind = el.dataset.kind;
-      if (kind !== 'card' && kind !== 'note') continue;
       const b = out[el.dataset.id];
       if (!b) continue;
+      if (el.dataset.kind === 'frame' || el.dataset.kind === 'column') continue;
       const h = el.offsetHeight;
+      const w = el.offsetWidth;
       if (h > 0) b.h = h;
+      if (w > 0) b.w = w;
     }
     return out;
   }
@@ -567,6 +820,7 @@
       openDrawer('suggestions');
       return;
     }
+    if (!guardEdit()) return;
     const p = state.proposals.find(x => x.id === id);
     if (!p) return;
     const before = C.clone(state);
@@ -667,13 +921,37 @@
     renderingCanvas = true;
     const boxes = liveBoxes || L.boxes;
     canvasEl.dataset.zoom = zoomMode();
+    canvasEl.dataset.level = String(zoomLevel());
     renderNodes(boxes);
     drawEdges(boxes);
     renderChips(boxes);
+    renderGroupPreview();
     applyView();
     applyDiffOverlay();
+    renderEmptyState();
+    applyTrace();
     updateSelectionBar();
     renderingCanvas = false;
+  }
+
+  function renderGroupPreview() {
+    if (!groupPreviewLayer) return;
+    groupBar.hidden = !pendingGroup;
+    if (!pendingGroup) {
+      groupPreviewLayer.innerHTML = '';
+      return;
+    }
+    const g = pendingGroup;
+    groupPreviewLayer.innerHTML = `<div class="group-preview-box" style="left:${g.x}px;top:${g.y}px;width:${g.w}px;height:${g.h}px"><span class="group-preview-tag">New group · ${g.members.length} items</span></div>`;
+    groupBarText.textContent = `Group ${g.members.length} selected item${g.members.length === 1 ? '' : 's'} into a frame?`;
+  }
+
+  function renderEmptyState() {
+    if (!emptyStateEl) return;
+    const blank = state.nodes.length === 0 && walkthroughIndex < 0 && !emptyStateDismissed;
+    const show = blank && !editing && !drag;
+    emptyStateEl.hidden = !show;
+    document.body.classList.toggle('is-empty', show);
   }
 
   function renderAll() {
@@ -704,9 +982,10 @@
     const a = worldToScreen(bounds.minX, bounds.minY);
     const b = worldToScreen(bounds.maxX, bounds.maxY);
     const cx = clamp((a.x + b.x) / 2, 130, innerWidth - 130);
-    let top = a.y - 14;
+    const edgeOnly = !!selectedEdge && !selection.size;
+    let top = edgeOnly ? a.y - 60 : a.y - 14;
     let below = false;
-    if (top < 74) { top = b.y + 16; below = true; }
+    if (top < 74) { top = edgeOnly ? b.y + 26 : b.y + 16; below = true; }
     selBar.hidden = false;
     selBar.classList.toggle('below', below);
     selBar.style.left = `${cx}px`;
@@ -741,23 +1020,15 @@
   }
 
   function setSaveState() {
-    const dirty = isDirty();
-    const handed = lastExportHash !== null && !dirty;
     if (LIVE) {
-      saveStateEl.textContent = handed ? 'handed back' : 'linked';
-      saveStateEl.className = `save-state ${handed ? 'ok' : 'live'}`;
-      saveStateEl.title = handed
-        ? 'Handback sent to the agent. Edit again to send a new one.'
-        : `Live link: Hand back writes docs/boards/${state.id}.handback.json next to the board JSON; the agent applies it.`;
+      saveStateEl.textContent = 'Connected';
+      saveStateEl.className = 'save-state live';
+      saveStateEl.title = 'Connected to the agent link. Accepted suggestions, locks and option picks sync automatically; Build this (⌘↵) sends a formal summary.';
       return;
     }
-    saveStateEl.textContent = dirty ? 'unsent' : handed ? 'handed back' : 'saved';
-    saveStateEl.className = `save-state${dirty ? ' dirty' : handed ? ' ok' : ''}`;
-    saveStateEl.title = dirty
-      ? 'Local edits are not handed back yet. Press ⌘↵ and review what will be sent.'
-      : handed
-        ? 'Handback file downloaded and copied to the clipboard; the agent can apply it.'
-        : 'Local edits stay in this browser. Press ⌘↵ to hand them back.';
+    saveStateEl.textContent = 'Offline — copy summary';
+    saveStateEl.className = 'save-state offline';
+    saveStateEl.title = 'This page is offline. Build this (⌘↵) saves a summary and copies it to your clipboard.';
   }
 
   function renderChrome(keepDrawer) {
@@ -766,27 +1037,41 @@
       titleInput.style.width = `${clamp(state.title.length * 8 + 30, 90, 400)}px`;
     }
     document.title = `${state.title} · whiteboard`;
+    titleInput.readOnly = !canEdit();
     undoBtn.disabled = history.length <= 1;
     redoBtn.disabled = future.length === 0;
     const open = suggestionOpenCount();
     suggestCount.textContent = String(open);
     suggestBtn.classList.toggle('has-open', open > 0);
-    // Hand back earns the loud button only when there are unsent changes and
-    // no unreviewed suggestions asking for a call first.
+    suggestBtn.hidden = open === 0;
+    // Build this is the single primary action: quiet when nothing is waiting,
+    // loud with the change count when there is something to send.
     const dirty = isDirty();
     const changes = dirty ? C.summarizeDiff(currentDiff()).length : 0;
-    handbackBtn.textContent = dirty ? `Hand back (${changes})…` : 'Hand back…';
+    handbackBtn.textContent = dirty ? `Build this · ${changes}` : 'Build this';
     handbackBtn.className = `pill ${dirty ? (open === 0 ? 'pill-primary' : 'pill-attention') : 'pill-quiet'}`;
     handbackBtn.title = dirty
-      ? `Hand back ${changes} change${changes === 1 ? '' : 's'} to the agent${open ? ` · ${open} suggestion${open === 1 ? '' : 's'} still open` : ''} (⌘↵)`
-      : `Nothing handed back yet. Hand back opens a panel with the destination and changes (⌘↵).${open ? ` ${open} suggestion${open === 1 ? '' : 's'} open.` : ''}`;
+      ? `Review and build ${changes} change${changes === 1 ? '' : 's'} into the agent's next reply${open ? ` · ${open} suggestion${open === 1 ? '' : 's'} still open` : ''} (⌘↵)`
+      : `Review this board before building it into the agent's next reply (⌘↵).${open ? ` ${open} suggestion${open === 1 ? '' : 's'} open.` : ''}`;
+    viewToggle.hidden = !state.readOnly;
+    if (state.readOnly) {
+      viewToggle.textContent = editMode ? 'Editing' : 'View only';
+      viewToggle.classList.toggle('on', editMode);
+      viewToggle.title = editMode ? 'Click to return to view only.' : 'View only. Click to edit this board.';
+    }
     setSaveState();
     canvasEl.dataset.tool = tool;
+    canvasEl.dataset.lens = lens;
+    document.body.dataset.lens = lens;
+    document.body.dataset.readonly = state.readOnly && !editMode ? '1' : '0';
     for (const b of document.querySelectorAll('.tool')) {
       b.classList.toggle('on', b.dataset.tool === tool);
     }
-    diffBtn.classList.toggle('on', !!diffOverlay);
-    walkthroughBtn.classList.toggle('on', walkthroughIndex >= 0);
+    for (const b of lensSwitch.querySelectorAll('.lens-btn')) {
+      const on = b.dataset.lens === lens;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
     renderQuickActions();
     renderStaging();
     renderComposerAbout();
@@ -794,8 +1079,15 @@
     renderAgentNote();
     applyWalkthrough();
     if (!keepDrawer) renderDrawer();
+    renderGroupPreview();
     const sendEmpty = !composerInput.value.trim();
     composerSend.disabled = sendEmpty;
+  }
+
+  function setLens(next) {
+    if (!['build', 'flow', 'risks'].includes(next)) return;
+    lens = next;
+    renderChrome(true);
   }
 
   function renderComposerAbout() {
@@ -825,10 +1117,285 @@
     agentNoteOpen.title = last.text;
   }
 
-  /* ------------------------------ toast ------------------------------ */
+  /* ------------------------------ focus + trace + sources ------------------------------ */
+
+  let viewAnim = null;
+
+  function animateViewTo(target, done) {
+    if (viewAnim) cancelAnimationFrame(viewAnim);
+    const from = { x: view.x, y: view.y, scale: view.scale };
+    const start = performance.now();
+    const duration = 280;
+    const token = {};
+    viewAnim = requestAnimationFrame(function step(now) {
+      const t = clamp((now - start) / duration, 0, 1);
+      const ease = 1 - Math.pow(1 - t, 3);
+      view.x = from.x + (target.x - from.x) * ease;
+      view.y = from.y + (target.y - from.y) * ease;
+      view.scale = from.scale + (target.scale - from.scale) * ease;
+      applyView();
+      updateSelectionBar();
+      if (t < 1 && viewAnim !== null) viewAnim = requestAnimationFrame(step);
+      else {
+        viewAnim = null;
+        view.x = target.x; view.y = target.y; view.scale = target.scale;
+        applyView();
+        updateSelectionBar();
+        if (done) done();
+      }
+    });
+  }
+
+  function pulseNode(id) {
+    const el = nodeEl(id);
+    if (!el) return;
+    el.classList.remove('pulse-ring');
+    void el.offsetWidth;
+    el.classList.add('pulse-ring');
+    setTimeout(() => { if (el) el.classList.remove('pulse-ring'); }, 1300);
+  }
+
+  function focusNode(id) {
+    const n = getNode(id);
+    if (!n) return bundleFocusFallback(id);
+    const b = (liveBoxes || L.boxes)[n.id];
+    if (!b) return;
+    selection = new Set([id]);
+    selectedEdge = null;
+    pendingGroup = null;
+    renderAll();
+    const narrow = innerWidth < 700;
+    const drawerOpen = drawerMode && !drawerEl.hidden && !narrow;
+    const rightInset = drawerOpen ? Math.min(drawerEl.offsetWidth + 24, innerWidth * 0.45) : 0;
+    const availW = Math.max(240, innerWidth - rightInset);
+    const topInset = narrow ? 164 : 76;
+    const bottomInset = narrow ? 224 : 132;
+    const availH = Math.max(200, innerHeight - topInset - bottomInset);
+    const scale = 1;
+    const cx = b.x + b.w / 2;
+    const cy = b.y + b.h / 2;
+    const target = {
+      scale,
+      x: availW / 2 - cx * scale,
+      y: topInset + availH / 2 - cy * scale
+    };
+    animateViewTo(target, () => pulseNode(id));
+    applyTrace();
+  }
+
+  function focusEdge(id) {
+    const e = getEdge(id);
+    if (!e) return;
+    const boxes = liveBoxes || L.boxes;
+    const fb = boxes[e.from], tb = boxes[e.to];
+    if (!fb || !tb) return;
+    selectedEdge = id;
+    selection = new Set();
+    pendingGroup = null;
+    renderAll();
+    const geo = C.curveBetween(fb, tb, { curve: e.curve });
+    const narrow = innerWidth < 700;
+    const drawerOpen = drawerMode && !drawerEl.hidden && !narrow;
+    const rightInset = drawerOpen ? Math.min(drawerEl.offsetWidth + 24, innerWidth * 0.45) : 0;
+    const availW = Math.max(240, innerWidth - rightInset);
+    const topInset = narrow ? 164 : 76;
+    const bottomInset = narrow ? 224 : 132;
+    const availH = Math.max(200, innerHeight - topInset - bottomInset);
+    animateViewTo({ scale: 1, x: availW / 2 - geo.mid.x, y: topInset + availH / 2 - geo.mid.y });
+  }
+
+  function focusProposal(id) {
+    const p = state.proposals.find(x => x.id === id);
+    if (!p) return;
+    if ((p.targets || []).length && getNode(p.targets[0])) { focusNode(p.targets[0]); return; }
+    if (p.edge && getEdge(p.edge)) { focusEdge(p.edge); return; }
+    toast('This suggestion is not attached to anything on the board yet.');
+  }
+
+  function bundleFocusFallback(id) {
+    const e = getEdge(id);
+    if (!e) return;
+    selectedEdge = id;
+    selection = new Set();
+    renderAll();
+  }
+
+  function applyTrace() {
+    if (!traceState) {
+      canvasEl.classList.remove('tracing');
+      traceHint.hidden = true;
+      for (const el of nodesLayer.querySelectorAll('.trace-focus, .trace-related, .trace-dim')) el.classList.remove('trace-focus', 'trace-related', 'trace-dim');
+      for (const g of edgesEl.querySelectorAll('.trace-in, .trace-out, .trace-edge-focus, .trace-dim')) g.classList.remove('trace-in', 'trace-out', 'trace-edge-focus', 'trace-dim');
+      return;
+    }
+    let nodeId = traceState.type === 'node' ? traceState.id : null;
+    let edgeId = traceState.type === 'edge' ? traceState.id : null;
+    if (nodeId && !getNode(nodeId)) { traceState = null; applyTrace(); return; }
+    if (edgeId && !getEdge(edgeId)) { traceState = null; applyTrace(); return; }
+    const connected = new Set();
+    const inEdges = new Set();
+    const outEdges = new Set();
+    if (nodeId) {
+      connected.add(nodeId);
+      for (const e of state.edges) {
+        if (e.to === nodeId) { inEdges.add(e.id); connected.add(e.from); }
+        if (e.from === nodeId) { outEdges.add(e.id); connected.add(e.to); }
+      }
+    }
+    if (edgeId) {
+      const e = getEdge(edgeId);
+      connected.add(e.from); connected.add(e.to);
+    }
+    canvasEl.classList.add('tracing');
+    for (const el of nodesLayer.querySelectorAll('.node')) {
+      const id = el.dataset.id;
+      const isFocus = id === nodeId || (edgeId && (getEdge(edgeId).from === id || getEdge(edgeId).to === id));
+      const isRelated = connected.has(id);
+      el.classList.toggle('trace-focus', !!isFocus);
+      el.classList.toggle('trace-related', isRelated && !isFocus);
+      el.classList.toggle('trace-dim', !isRelated);
+    }
+    for (const g of edgesEl.querySelectorAll('.edge-group')) {
+      const id = g.dataset.edge;
+      const isIn = inEdges.has(id);
+      const isOut = outEdges.has(id);
+      const isEdgeFocus = id === edgeId;
+      const related = isIn || isOut || isEdgeFocus || (nodeId && getEdge(id) && (getEdge(id).from === nodeId || getEdge(id).to === nodeId));
+      g.classList.toggle('trace-in', isIn);
+      g.classList.toggle('trace-out', isOut);
+      g.classList.toggle('trace-edge-focus', !!isEdgeFocus);
+      g.classList.toggle('trace-dim', !related);
+    }
+    traceHint.hidden = !nodeId;
+  }
+
+  function setTrace(next) {
+    if (JSON.stringify(traceState) === JSON.stringify(next)) return;
+    traceState = next;
+    applyTrace();
+  }
+
+  function onTracePointer(e) {
+    if (drag || editing || walkthroughIndex >= 0) {
+      if (traceState) setTrace(null);
+      return;
+    }
+    const target = e.target;
+    if (!target || !target.closest) return;
+    if (target.closest('.suggestion-chip, .dep-summary')) { setTrace(null); return; }
+    const nodeHost = target.closest('.node');
+    if (nodeHost && nodeHost.dataset.id) {
+      setTrace({ type: 'node', id: nodeHost.dataset.id });
+      return;
+    }
+    const edgeHost = target.closest('.edge-group');
+    if (edgeHost && edgeHost.dataset.edge) {
+      setTrace({ type: 'edge', id: edgeHost.dataset.edge });
+      return;
+    }
+    if (traceState) setTrace(null);
+  }
+
+  const HASH_KEY = `jnk-whiteboard:sources:${sourceBoard.id}`;
+  const SNIPPET_KEY = `jnk-whiteboard:snippets:${sourceBoard.id}`;
+
+  function readStored(key, fallback) {
+    try {
+      const raw = localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : fallback;
+    } catch (error) {
+      return fallback;
+    }
+  }
+
+  function writeStored(key, value) {
+    try { localStorage.setItem(key, JSON.stringify(value)); } catch (error) { /* storage unavailable */ }
+  }
+
+  function recordSourceMeta() {
+    const prev = readStored(HASH_KEY, null);
+    const nextStale = new Set();
+    if (prev && typeof prev === 'object') {
+      for (const id in sourceMeta.sources || {}) {
+        if (prev[id] && prev[id] !== sourceMeta.sources[id]) nextStale.add(id);
+      }
+    }
+    staleNodes = nextStale;
+    writeStored(HASH_KEY, sourceMeta.sources || {});
+    const prevSnippets = readStored(SNIPPET_KEY, {});
+    const current = {};
+    for (const id in sourceMeta.snippets || {}) {
+      const text = sourceMeta.snippets[id].text || '';
+      current[id] = text;
+      if (prevSnippets[id] && prevSnippets[id] !== text) snippetDiffs[id] = { before: prevSnippets[id], after: text };
+    }
+    writeStored(SNIPPET_KEY, current);
+  }
+
+  function startSourcePolling() {
+    if (!LIVE || typeof fetch !== 'function') return;
+    const poll = () => {
+      fetch('/sources', { cache: 'no-store' })
+        .then(res => res.ok ? res.json() : null)
+        .then(meta => {
+          if (!meta || !meta.ok) return;
+          const oldHashes = JSON.stringify(sourceMeta.sources || {});
+          const oldSnippets = JSON.stringify(sourceMeta.snippets || {});
+          sourceMeta = Object.assign({}, sourceMeta, meta);
+          recordSourceMeta();
+          const changed = oldHashes !== JSON.stringify(sourceMeta.sources || {}) || oldSnippets !== JSON.stringify(sourceMeta.snippets || {});
+          if (changed && !editing && !drag) {
+            renderAll();
+          } else if (changed) {
+            renderChrome(true);
+          }
+        })
+        .catch(() => { /* server is offline; static page still works */ });
+    };
+    setInterval(poll, 6000);
+  }
+
+  /* ------------------------------ live sync ------------------------------ */
+
+  function syncNow() {
+    if (!LIVE || typeof fetch !== 'function') return;
+    clearTimeout(syncTimer);
+    syncTimer = setTimeout(() => {
+      const payload = {
+        board: state.id,
+        rev: state.rev || 1,
+        state: C.clone(state),
+        changes: currentDiff(),
+        summary: C.summarizeDiff(currentDiff()).slice(0, 40),
+        source: 'live-sync'
+      };
+      fetch('/sync', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload) }).catch(() => {});
+    }, 220);
+  }
+
+  function agentTurnMessage(before) {
+    const diff = C.diffState(before, sourceBoard);
+    const cards = diff.added.filter(a => a.kind !== 'sandbox').length + diff.edited.length;
+    const previews = diff.added.filter(a => a.kind === 'sandbox').length;
+    const label = `Updated ${cards} card${cards === 1 ? '' : 's'} and added ${previews} preview${previews === 1 ? '' : 's'}`;
+    return { diff, message: label };
+  }
+
+  function showAgentTurnToast(before) {
+    const turn = agentTurnMessage(before);
+    const timer = 5000;
+    toastEl.innerHTML = `<span>${esc(turn.message)}</span> <span class="toast-dot">·</span> <button type="button" class="toast-act" data-toast-act="view-changes">View changes</button> <span class="toast-dot">·</span> <button type="button" class="toast-act" data-toast-act="undo-agent">Undo</button>`;
+    toastEl.classList.add('show', 'rich');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { toastEl.classList.remove('show', 'rich'); }, timer);
+    initialAgentTurn = { before: C.clone(before) };
+  }
+
+  /* ------------------------------ toast ------------------------------ */  /* ------------------------------ toast ------------------------------ */
 
   function toast(message, ms) {
     toastEl.textContent = message;
+    toastEl.classList.remove('rich');
     toastEl.classList.add('show');
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => toastEl.classList.remove('show'), ms || 3400);
@@ -865,6 +1432,7 @@
     pushHistory(before);
     state.updatedAt = Date.now();
     scheduleSave();
+    syncNow();
     renderAll();
   }
 
@@ -876,6 +1444,7 @@
     diffOverlay = null;
     pruneSelection();
     scheduleSave();
+    syncNow();
     renderAll();
   }
 
@@ -887,6 +1456,7 @@
     diffOverlay = null;
     pruneSelection();
     scheduleSave();
+    syncNow();
     renderAll();
   }
 
@@ -914,6 +1484,7 @@
   }
 
   function clearSelection() {
+    if (!guardEdit()) return;
     if (!selection.size && !selectedEdge) return;
     selection = new Set();
     selectedEdge = null;
@@ -925,6 +1496,7 @@
   }
 
   function toggleLock() {
+    if (!guardEdit()) return;
     const targets = selectedNodes();
     if (!targets.length) return;
     const allLocked = targets.every(n => n.locked);
@@ -979,6 +1551,8 @@
   }
 
   function duplicateSelection() {
+    if (!guardEdit()) return;
+    if (!guardEdit()) return;
     if (!selection.size) return;
     const before = C.clone(state);
     const map = {};
@@ -1021,6 +1595,7 @@
   }
 
   function pasteClipboard(atWorld) {
+    if (!guardEdit()) return;
     if (!clipboard || !clipboard.nodes.length) return;
     const before = C.clone(state);
     const map = {};
@@ -1060,32 +1635,62 @@
 
   function isFiniteNum(v) { return typeof v === 'number' && Number.isFinite(v); }
 
-  function groupSelection() {
+  function previewGroup() {
+    if (!guardEdit()) return;
     if (selection.size < 2) return;
-    const before = C.clone(state);
     const bounds = selectionBounds();
     const members = selectedNodes().filter(n => n.kind !== 'frame').map(n => n.id);
-    if (!members.length) return;
+    if (!bounds || !members.length) return;
+    pendingGroup = {
+      x: snap(bounds.minX - 24),
+      y: snap(bounds.minY - 40),
+      w: snap(bounds.maxX - bounds.minX + 48),
+      h: snap(bounds.maxY - bounds.minY + 64),
+      members,
+      title: 'New group'
+    };
+    depHiddenId = null;
+    renderCanvasOnly();
+    renderChrome(true);
+    toast('Preview ready. Choose Apply to group or Discard to leave it as is.');
+  }
+
+  function applyGroupPreview() {
+    if (!pendingGroup) return;
+    if (!guardEdit()) return;
+    const before = C.clone(state);
+    const g = pendingGroup;
+    const members = g.members.filter(id => getNode(id));
+    if (!members.length) { pendingGroup = null; renderAll(); return; }
     const frame = {
       id: C.uid(state, 'frame'),
       kind: 'frame',
-      title: 'New group',
+      title: g.title,
       members
     };
     if (state.shape === 'route' || state.shape === 'columns') {
-      frame.x = snap(bounds.minX - 24);
-      frame.y = snap(bounds.minY - 40);
-      frame.w = snap(bounds.maxX - bounds.minX + 48);
-      frame.h = snap(bounds.maxY - bounds.minY + 64);
+      frame.x = g.x;
+      frame.y = g.y;
+      frame.w = g.w;
+      frame.h = g.h;
     }
     state.nodes.push(frame);
+    pendingGroup = null;
     selection = new Set([frame.id]);
     selectedEdge = null;
     commit(before);
     startInlineEdit(frame.id, 'title');
   }
 
+  function discardGroupPreview() {
+    if (!pendingGroup) return;
+    pendingGroup = null;
+    renderAll();
+    toast('Group discarded.');
+  }
+
   function ungroupSelection() {
+    if (!guardEdit()) return;
     const frames = selectedNodes().filter(n => n.kind === 'frame');
     if (!frames.length) return;
     const before = C.clone(state);
@@ -1096,6 +1701,7 @@
   }
 
   function toggleDone() {
+    if (!guardEdit()) return;
     const all = selectedNodes().filter(n => (n.kind === 'note' && n.check !== undefined) || n.kind === 'stage');
     const targets = all.filter(n => !n.locked);
     if (!targets.length) {
@@ -1135,6 +1741,7 @@
   /* ------------------------------ promote / quick actions ------------------------------ */
 
   function promoteSelection() {
+    if (!guardEdit()) return;
     const notes = selectedNodes().filter(n => n.kind === 'note' && !n.locked);
     if (!notes.length) {
       const lockedOnly = selectedNodes().some(n => n.kind === 'note' && n.locked);
@@ -1177,23 +1784,27 @@
       prompt('Edge cases here?', 'What edge cases, failure modes or missing states does this connection need?');
       prompt('Name this flow', 'What short label names what flows across this connection?');
       prompt('Add a failure branch', 'What failure branch does this connection need?');
+    } else if (nodes.length >= 2 && nodes.every(n => n.kind === 'note')) {
+      local('Group these', 'group');
+      prompt('2 architecture options', 'Show two architecture options for these notes, each in a dashed Option Frame with pros, cons and affected modules, so I can choose one.');
+      prompt('Turn into flow', 'Turn these notes into a left-to-right flow with stages, edge labels and failure branches.');
+    } else if (nodes.length === 1 && (nodes[0].kind === 'card' || nodes[0].kind === 'node')) {
+      const n = nodes[0];
+      prompt('Why is this shallow?', `Why is "${labelOf(n)}" shallow? Propose a deeper public interface with its hidden internals as a card.`);
+      prompt('Find leaks', `Find leaks in "${labelOf(n)}": what internals escape its public interface? Add leak suggestions.`);
+      prompt('Preview UI', `Create an interactive live UI preview for "${labelOf(n)}" with Before | Option A | Option B variants I can try.`);
+    } else if (nodes.length === 1) {
+      const n = nodes[0];
+      local(allLocked ? 'Unlock' : 'Lock', 'lock');
+      prompt('Break into subtasks', 'Break this into subtasks with owners.');
+      prompt('Link a file', 'Which files in the repo does this link to? Add them as sources.');
     } else {
       if (nodes.length >= 2) local('Group these', 'group');
-      if (notes.some(n => !n.locked)) local('Promote to card', 'promote');
-      local(allLocked ? 'Unlock' : 'Lock', 'lock');
-      if (nodes.length === 1) {
-        const n = nodes[0];
-        if (n.kind === 'stage' || n.kind === 'card' || n.kind === 'node') {
-          prompt('Challenge this', 'Challenge this: what is wrong, risky or missing?');
-        }
-        prompt('Break into subtasks', 'Break this into subtasks with owners.');
-        prompt('Link a file', 'Which files in the repo does this link to? Add them as sources.');
-      } else {
-        prompt('What is the tension here?', 'What is the tension between these notes?');
-        prompt('Find gaps', 'Find gaps in these notes.');
-      }
+      if (notes.some(n => !n.locked) && !nodes.every(n => n.kind === 'note')) local('Promote to card', 'promote');
+      prompt('What is the tension here?', 'What is the tension between these items?');
+      prompt('Find gaps', 'Find gaps in these items.');
     }
-    return actions.slice(0, 4);
+    return actions.slice(0, 3);
   }
 
   function renderQuickActions() {
@@ -1228,6 +1839,17 @@
       const colA = Math.round(ba.x / 40), colB = Math.round(bb.x / 40);
       return colA - colB || ba.y - bb.y;
     }).map(n => n.id);
+    const custom = Array.isArray(state.walkthrough)
+      ? state.walkthrough.filter(id => { const n = getNode(id); return n && eligible(n); })
+      : [];
+    const finishOrder = ids => {
+      const seen = new Set(ids);
+      for (const id of byReading(state.nodes.filter(n => eligible(n) && !seen.has(n.id)))) {
+        if (!seen.has(id)) { ids.push(id); seen.add(id); }
+      }
+      return ids;
+    };
+    if (custom.length) return finishOrder(custom.slice());
     const stages = C.ordered(state.nodes.filter(n => n.kind === 'stage' && eligible(n)));
     const columns = C.ordered(state.nodes.filter(n => n.kind === 'column' && eligible(n)));
     if (stages.length) {
@@ -1457,6 +2079,7 @@
   function startInlineEdit(id, field, snapshotOverride, isNew) {
     const n = getNode(id);
     if (!n) return;
+    if (!guardEdit()) return;
     if (n.locked) {
       selection = new Set([id]);
       selectedEdge = null;
@@ -1515,6 +2138,7 @@
     pushHistory(snapShot);
     state.updatedAt = Date.now();
     scheduleSave();
+    syncNow();
     renderAll();
   }
 
@@ -1532,6 +2156,7 @@
 
   function startHeadingEdit(el) {
     if (editing) return;
+    if (!guardEdit()) return;
     editing = { kind: 'heading', snapshot: C.clone(state) };
     el.setAttribute('contenteditable', 'true');
     el.focus();
@@ -1553,6 +2178,7 @@
       if (!state.title.trim()) state.title = 'Untitled board';
       pushHistory(snapShot);
       scheduleSave();
+      syncNow();
       renderAll();
     }, { once: true });
     stopEditKeys(el);
@@ -1593,7 +2219,8 @@
     return null;
   }
 
-  function createNode(kind, world) {
+  function createNode(kind, world, connectFrom) {
+    if (!guardEdit()) return;
     const before = C.clone(state);
     const container = containerAt(world);
     const node = { id: C.uid(state, kind === 'column' ? 'column' : kind === 'stage' ? 's' : kind), kind };
@@ -1609,6 +2236,13 @@
     } else if (kind === 'text') {
       node.text = '';
       node.w = 320;
+    } else if (kind === 'sandbox') {
+      node.color = 'paper';
+      node.title = 'Live UI preview';
+      node.subtitle = 'Interactive preview';
+      node.sandboxFrame = 'desktop';
+      node.w = 380;
+      node.html = '<!doctype html><style>body{font:14px system-ui;margin:0;padding:16px;background:#fff;color:#222}button{font:inherit;padding:6px 12px;border-radius:8px;border:1px solid #ccc;background:#f6f6f6;cursor:pointer}</style><h3>Try it</h3><p>Click the button to test this preview.</p><button onclick="this.textContent=\'Clicked!\'">Click me</button>';
     } else if (kind === 'stage') {
       const stages = state.nodes.filter(n => n.kind === 'stage');
       const maxOrder = stages.reduce((m, s) => Math.max(m, C.isNum(s.order) ? s.order : 0), 0);
@@ -1625,6 +2259,9 @@
       node.y = snap(world.y);
     }
     state.nodes.push(node);
+    if (connectFrom && getNode(connectFrom)) {
+      state.edges.push({ id: C.uid(state, 'e'), from: connectFrom, to: node.id, kind: 'arrow', label: '' });
+    }
     selection = new Set([node.id]);
     selectedEdge = null;
     setTool('select');
@@ -1632,6 +2269,123 @@
     renderAll();
     const field = kind === 'note' || kind === 'text' ? 'text' : 'title';
     startInlineEdit(node.id, field, before, true);
+  }
+
+  /* ------------------------------ edge label + quick create + pins + options ------------------------------ */
+
+  function startEdgeEdit(edgeId, client) {
+    if (!guardEdit()) return;
+    const e = getEdge(edgeId);
+    if (!e) return;
+    if (edgeEdit) finishEdgeEdit(true);
+    const before = C.clone(state);
+    edgeEdit = { id: edgeId, before };
+    edgeLabelEditor.hidden = false;
+    edgeLabelEditor.value = e.label || '';
+    const boxes = liveBoxes || L.boxes;
+    const fb = boxes[e.from], tb = boxes[e.to];
+    let pos = client;
+    if (fb && tb) {
+      const geo = C.curveBetween(fb, tb, { curve: e.curve });
+      pos = worldToScreen(geo.mid.x, geo.mid.y);
+    }
+    if (!pos) pos = { x: innerWidth / 2, y: innerHeight / 2 };
+    edgeLabelEditor.style.left = `${clamp(pos.x - 90, 12, Math.max(12, innerWidth - 200))}px`;
+    edgeLabelEditor.style.top = `${clamp(pos.y - 18, 68, Math.max(68, innerHeight - 96))}px`;
+    edgeLabelEditor.focus();
+    edgeLabelEditor.select();
+  }
+
+  function finishEdgeEdit(cancel) {
+    if (!edgeEdit) return;
+    const { id, before } = edgeEdit;
+    edgeEdit = null;
+    const e = getEdge(id);
+    const value = edgeLabelEditor.value.trim();
+    edgeLabelEditor.hidden = true;
+    if (cancel || !e) { renderAll(); return; }
+    if (value) e.label = value;
+    else delete e.label;
+    if (JSON.stringify(before) !== JSON.stringify(state)) {
+      pushHistory(before);
+      state.updatedAt = Date.now();
+      scheduleSave();
+      syncNow();
+    }
+    renderAll();
+  }
+
+  function openQuickCreate(world, clientX, clientY, edgeId) {
+    quickCreateCtx = { world, edgeId };
+    quickCreateEl.innerHTML = `<div class="qc-label">Create from this connection</div>
+      <button type="button" role="menuitem" data-create-kind="note">Note</button>
+      <button type="button" role="menuitem" data-create-kind="card">Card</button>
+      <button type="button" role="menuitem" data-create-kind="sandbox">Live UI</button>`;
+    quickCreateEl.hidden = false;
+    const rect = quickCreateEl.getBoundingClientRect();
+    quickCreateEl.style.left = `${clamp(clientX, 8, Math.max(8, innerWidth - rect.width - 8))}px`;
+    quickCreateEl.style.top = `${clamp(clientY, 60, Math.max(60, innerHeight - rect.height - 8))}px`;
+  }
+
+  function closeQuickCreate() {
+    quickCreateEl.hidden = true;
+    quickCreateEl.innerHTML = '';
+    quickCreateCtx = null;
+  }
+
+  function openPinPopover(nodeId, xPct, yPct, client) {
+    pinDraft = { nodeId, x: xPct, y: yPct };
+    pinTarget = null;
+    pinPopover.hidden = false;
+    pinText.value = '';
+    renderCanvasOnly();
+    const rect = pinPopover.getBoundingClientRect();
+    pinPopover.style.left = `${clamp(client.x, 10, Math.max(10, innerWidth - rect.width - 10))}px`;
+    pinPopover.style.top = `${clamp(client.y, 64, Math.max(64, innerHeight - rect.height - 10))}px`;
+    pinText.focus();
+  }
+
+  function closePinPopover() {
+    pinDraft = null;
+    pinPopover.hidden = true;
+    pinText.value = '';
+  }
+
+  function submitPinPopover() {
+    if (!pinDraft) return;
+    const text = pinText.value.trim();
+    if (!text) { pinText.focus(); return; }
+    if (!guardEdit()) return;
+    const n = getNode(pinDraft.nodeId);
+    if (!n) { closePinPopover(); return; }
+    const before = C.clone(state);
+    const x = Math.round(pinDraft.x * 10) / 10;
+    const y = Math.round(pinDraft.y * 10) / 10;
+    n.pins = Array.isArray(n.pins) ? n.pins : [];
+    n.pins.push({ id: C.uid(state, 'pin'), x, y, text });
+    state.messages.push({ id: C.uid(state, 'm'), role: 'human', text, about: [n.id], pin: { x, y }, at: Date.now() });
+    closePinPopover();
+    commit(before);
+    toast('Question pinned on the preview.');
+  }
+
+  function sandboxAtPoint(x, y) {
+    const el = document.elementFromPoint(x, y);
+    const host = el && el.closest && el.closest('.node.kind-sandbox');
+    if (!host) return null;
+    const frame = host.querySelector('.sandbox-frame');
+    if (!frame) return null;
+    return { id: host.dataset.id, rect: frame.getBoundingClientRect() };
+  }
+
+  function chooseOptionById(id) {
+    if (!guardEdit()) return;
+    const before = C.clone(state);
+    if (!C.chooseOption(state, id)) return;
+    commit(before);
+    const frame = getNode(id);
+    const siblings = state.nodes.filter(n => n.optionKey && n.archived && n.id !== id);
+    toast(`Option ${frame.optionKey} chosen.${siblings.length ? ' Its sibling is archived.' : ''} Public interface locked.`);
   }
 
   /* ------------------------------ drawer ------------------------------ */
@@ -1653,6 +2407,7 @@
       return;
     }
     drawerEl.hidden = false;
+    drawerEl.classList.toggle('brief-pinned', drawerMode === 'brief' && !!(state.brief && state.brief.pinned));
     if (drawerMode === 'inspector') renderInspector();
     else if (drawerMode === 'suggestions') renderSuggestions();
     else if (drawerMode === 'brief') renderBrief();
@@ -1698,6 +2453,17 @@
 
   function sourcesEditor(node) {
     const sources = node.sources || [];
+    const fileRows = sources.length
+      ? `<details class="tech-details source-tech"><summary>Show technical details</summary>
+          <div class="tech-body">
+            <p class="field-hint">Link a file path and symbol for a live code peek and a Stale badge when the file changes.</p>
+            ${sources.map((s, i) => `<div class="source-row source-file-row">
+              <input type="text" class="source-path" data-node="${esc(node.id)}" data-field="source-path" data-index="${i}" value="${esc(s.path || '')}" placeholder="File path" aria-label="Source file path">
+              <input type="text" class="source-symbol" data-node="${esc(node.id)}" data-field="source-symbol" data-index="${i}" value="${esc(s.symbol || '')}" placeholder="Symbol" aria-label="Source symbol">
+            </div>`).join('')}
+          </div>
+        </details>`
+      : '';
     return `<div class="field"><label>Sources</label>
       <div class="sources-editor">
         ${sources.map((s, i) => `<div class="source-row">
@@ -1707,7 +2473,7 @@
         </div>`).join('')}
       </div>
       <div><button type="button" class="mini-btn" data-act="add-source" data-node="${esc(node.id)}" aria-label="Add source" title="Add source">+</button></div>
-      <span class="field-hint">Delivered cards should carry at least one source.</span>
+      ${fileRows}
     </div>`;
   }
 
@@ -1734,6 +2500,12 @@
     }
     const n = getNode([...selection][0]);
     if (!n) { closeDrawer(); return; }
+    if (!canEdit()) {
+      drawerTitle.textContent = `View ${n.kind}`;
+      drawerBody.innerHTML = `<p class="empty">This board is view only. Choose Edit in the top bar to change fields, move items or accept suggestions.</p>
+        <div class="btn-row"><button type="button" class="btn primary" data-act="enable-editing">Enable editing</button></div>`;
+      return;
+    }
     if (n.locked) {
       drawerTitle.textContent = `Locked ${n.kind}`;
       drawerBody.innerHTML = `<p class="empty">This ${esc(n.kind)} is locked in place. Its position and fields stay as they are through layout changes, edits and agent suggestions.</p>
@@ -1756,10 +2528,29 @@
     } else if (n.kind === 'card') {
       parts.push(`<div class="field"><label>Title</label><input type="text" data-node="${esc(n.id)}" data-field="title" value="${esc(n.title || '')}"></div>`);
       parts.push(`<div class="field"><label>Body</label><textarea data-node="${esc(n.id)}" data-field="body" rows="6" placeholder="One idea per paragraph. Use - for bullets and **bold** for emphasis.">${esc(n.body || '')}</textarea><span class="field-hint">Blank line makes a new paragraph. A line starting with "- " becomes a bullet.</span></div>`);
+      parts.push(`<div class="field-2">
+        <div class="field"><label>Role badge</label><input type="text" data-node="${esc(n.id)}" data-field="role" value="${esc(n.role || '')}" placeholder="UI, Route, Port, Leak" list="role-options"></div>
+        <div class="field"><label>One-line summary</label><input type="text" data-node="${esc(n.id)}" data-field="summary" value="${esc(n.summary || '')}" placeholder="Shown at shape zoom"></div>
+      </div>
+      <datalist id="role-options"><option value="UI"></option><option value="Route"></option><option value="Port"></option><option value="Leak"></option></datalist>`);
+      parts.push(`<div class="field"><label>Public interface</label><textarea data-node="${esc(n.id)}" data-field="interface" rows="2" placeholder="What callers can use; one item per line">${esc(n.interface || '')}</textarea></div>`);
+      parts.push(`<div class="field"><label>Hidden inside</label><textarea data-node="${esc(n.id)}" data-field="internals" rows="2" placeholder="What stays private">${esc(n.internals || '')}</textarea></div>`);
+      parts.push(`<div class="field"><label>Leaks</label><input type="text" data-node="${esc(n.id)}" data-field="leaks" value="${esc(Array.isArray(n.leaks) ? n.leaks.join(', ') : (n.leaks || ''))}" placeholder="Comma-separated leaks"><span class="field-hint">Internals that escape the public interface.</span></div>`);
       parts.push(ownerMetaHTML(n));
       parts.push(selectField('Stamp', 'stamp', n.stamp || '', [{ value: '', label: 'No stamp' }].concat(C.STAMPS.map(s => ({ value: s, label: s })))).replace('data-field="stamp"', `data-node="${esc(n.id)}" data-field="stamp"`));
       parts.push(iconOptions(n.icon).replace('data-field="icon"', `data-node="${esc(n.id)}" data-field="icon"`));
       parts.push(sourcesEditor(n));
+      parts.push(`<details class="tech-details source-tech"><summary>Show technical details</summary><div class="tech-body"><div class="field"><label>Code peek override</label><textarea data-node="${esc(n.id)}" data-field="code" rows="3" placeholder="Optional inline snippet. Leave empty to pull from a source file path and symbol.">${esc(n.code || '')}</textarea></div></div></details>`);
+      parts.push(`<div class="field"><label>Colour</label>${colorSwatches(n, 'color')}</div>`);
+    } else if (n.kind === 'sandbox') {
+      parts.push(`<div class="field"><label>Title</label><input type="text" data-node="${esc(n.id)}" data-field="title" value="${esc(n.title || '')}"></div>`);
+      parts.push(`<div class="field"><label>Subtitle</label><input type="text" data-node="${esc(n.id)}" data-field="subtitle" value="${esc(n.subtitle || '')}"></div>`);
+      parts.push(selectField('Preview width', 'sandboxFrame', n.sandboxFrame || 'desktop', [{ value: 'desktop', label: 'Desktop' }, { value: 'mobile', label: 'Mobile' }]).replace('data-field="sandboxFrame"', `data-node="${esc(n.id)}" data-field="sandboxFrame"`));
+      parts.push(`<div class="field"><label>Preview HTML</label><textarea data-node="${esc(n.id)}" data-field="html" rows="5" placeholder="Self-contained HTML/CSS/JS">${esc(n.html || '')}</textarea></div>`);
+      const vs = n.variants && typeof n.variants === 'object' && !Array.isArray(n.variants) ? n.variants : {};
+      for (const [key, label] of [['before', 'Before HTML'], ['a', 'Option A HTML'], ['b', 'Option B HTML']]) {
+        parts.push(`<div class="field"><label>${label}</label><textarea data-node="${esc(n.id)}" data-field="variant-${key}" rows="3" placeholder="Empty hides this option">${esc(vs[key] || '')}</textarea></div>`);
+      }
       parts.push(`<div class="field"><label>Colour</label>${colorSwatches(n, 'color')}</div>`);
     } else if (n.kind === 'stage') {
       parts.push(`<div class="field"><label>Title</label><input type="text" data-node="${esc(n.id)}" data-field="title" value="${esc(n.title || '')}"></div>`);
@@ -1784,6 +2575,15 @@
       parts.push(selectField('Tone', 'tone', n.tone || 'neutral', C.TONES.map(t => ({ value: t, label: t }))).replace('data-field="tone"', `data-node="${esc(n.id)}" data-field="tone"`));
     } else if (n.kind === 'frame') {
       parts.push(`<div class="field"><label>Title</label><input type="text" data-node="${esc(n.id)}" data-field="title" value="${esc(n.title || '')}"></div>`);
+      if (n.optionKey) {
+        parts.push(`<div class="field-2">
+          <div class="field"><label>Option group</label><input type="text" data-node="${esc(n.id)}" data-field="optionGroup" value="${esc(n.optionGroup || '')}" placeholder="arch"></div>
+          <div class="field"><label>Option key</label><input type="text" data-node="${esc(n.id)}" data-field="optionKey" value="${esc(n.optionKey || '')}" placeholder="A"></div>
+        </div>`);
+        parts.push(`<div class="field"><label>Pros</label><textarea data-node="${esc(n.id)}" data-field="pros" rows="2" placeholder="One per line">${esc((n.pros || []).join('\n'))}</textarea></div>`);
+        parts.push(`<div class="field"><label>Cons</label><textarea data-node="${esc(n.id)}" data-field="cons" rows="2" placeholder="One per line">${esc((n.cons || []).join('\n'))}</textarea></div>`);
+        parts.push(`<div class="field"><label>Affects</label><input type="text" data-node="${esc(n.id)}" data-field="affects" value="${esc((n.affects || []).join(', '))}" placeholder="Modules, comma-separated"></div>`);
+      }
     }
 
     if (n.kind !== 'frame') parts.push(parentOptions(n.parent || ''));
@@ -1802,7 +2602,7 @@
     const open = proposals.filter(p => p.status === 'open');
     drawerTitle.textContent = `Suggestions (${open.length})`;
     if (!proposals.length) {
-      drawerBody.innerHTML = '<p class="empty">No suggestions yet. The agent adds suggestions here when you hand the board back with a question.</p>';
+      drawerBody.innerHTML = '<p class="empty">No suggestions yet. The agent adds suggestions here when it replies to your board.</p>';
       return;
     }
     const order = [...proposals].sort((a, b) => (a.status === 'open' ? 0 : 1) - (b.status === 'open' ? 0 : 1));
@@ -1816,16 +2616,23 @@
         : `<span class="sug-status ${p.status}">${p.status === 'accepted' ? 'Accepted' : 'Dismissed'}</span><button type="button" class="btn" data-act="reopen" data-id="${esc(p.id)}">${p.status === 'accepted' ? 'Take back' : 'Undo'}</button>`;
       const edge = p.edge ? getEdge(p.edge) : null;
       const edgeChip = edge
-        ? `<span class="sug-target sug-edge" title="Anchored to a connection">edge · ${esc(edge.label || `${edge.from} → ${edge.to}`)}</span>`
+        ? `<button type="button" class="sug-target sug-edge" data-act="focus-edge" data-id="${esc(edge.id)}" title="Zoom to this connection">edge · ${esc(edge.label || `${edge.from} → ${edge.to}`)}</button>`
         : '';
+      const hasFocus = targets.length || edgeChip;
       return `<div class="suggestion ${p.status === 'open' ? 'open' : 'resolved'}" data-proposal="${esc(p.id)}">
         <div class="sug-top"><span class="sug-kind">${esc(kindLabel(p))}</span></div>
-        <div class="sug-title">${esc(p.title)}</div>
+        ${hasFocus
+          ? `<button type="button" class="sug-title-btn" data-act="focus-proposal" data-id="${esc(p.id)}" title="Zoom to this suggestion's target">${esc(p.title)}</button>`
+          : `<div class="sug-title">${esc(p.title)}</div>`}
         ${p.detail ? `<div class="sug-detail">${esc(p.detail)}</div>` : ''}
-        ${targets.length || edgeChip ? `<div class="sug-targets">${targets.map(t => `<button type="button" class="sug-target" data-act="select-target" data-id="${esc(t.id)}" title="Select ${esc(labelOf(t))}">${esc(labelOf(t))}</button>`).join('')}${edgeChip}</div>` : ''}
+        ${targets.length || edgeChip ? `<div class="sug-targets">${targets.map(t => `<button type="button" class="sug-target" data-act="focus-node" data-id="${esc(t.id)}" title="Zoom to ${esc(labelOf(t))}">${esc(labelOf(t))}</button>`).join('')}${edgeChip}</div>` : ''}
         <div class="sug-actions">${actions}</div>
       </div>`;
     }).join('');
+  }
+
+  function briefLink(act, id, label, dot) {
+    return `<li>${dot ? `<span class="dot ${dot}"></span>` : ''}<button type="button" class="brief-link" data-act="${act}" data-id="${esc(id)}" title="Zoom to this item">${label}</button></li>`;
   }
 
   function renderBrief() {
@@ -1842,26 +2649,43 @@
       const pct = Math.round((brief.stagesDone / brief.stagesTotal) * 100);
       parts.push(`<div class="progress" aria-label="Route progress"><i style="width:${pct}%"></i></div>`);
       parts.push(`<div class="drawer-section"><h3>Route</h3><ul class="brief-list">${brief.stages.map(s =>
-        `<li><span class="dot ${s.status}"></span><span>${esc(s.title)}${s.total ? `<small>${s.done} of ${s.total} items done</small>` : ''}</span></li>`).join('')}</ul></div>`);
+        briefLink('focus-node', s.id, `${esc(s.title)}${s.total ? `<small>${s.done} of ${s.total} items done</small>` : ''}`, s.status)).join('')}</ul></div>`);
     }
     if (brief.delivered.length) {
       parts.push(`<div class="drawer-section"><h3>Delivered</h3><ul class="brief-list">${brief.delivered.map(d =>
-        `<li><span class="dot done"></span><span>${esc(d.title)}${d.sources.length ? `<small>${d.sources.map(s => esc(s.label || s.url)).join(', ')}</small>` : ''}</span></li>`).join('')}</ul></div>`);
+        briefLink('focus-node', d.id, `${esc(d.title)}${d.sources.length ? `<small>${d.sources.map(s => esc(s.label || s.url || s.path)).join(', ')}</small>` : ''}`, 'done')).join('')}</ul></div>`);
     }
     if (brief.openActions.length) {
       parts.push(`<div class="drawer-section"><h3>Open actions</h3><ul class="brief-list">${brief.openActions.map(a =>
-        `<li><span class="dot"></span><span>${esc(a.label)}${a.owner ? `<small>${esc(a.owner)}</small>` : ''}</span></li>`).join('')}</ul></div>`);
+        briefLink('focus-node', a.id, `${esc(a.label)}${a.owner ? `<small>${esc(a.owner)}</small>` : ''}`, '')).join('')}</ul></div>`);
     }
     if (brief.accepted.length) {
       parts.push(`<div class="drawer-section"><h3>Accepted decisions</h3><ul class="brief-list">${brief.accepted.map(a =>
-        `<li><span class="dot done"></span><span>${esc(a.title)}</span></li>`).join('')}</ul></div>`);
+        briefLink('focus-proposal', a.id, esc(a.title), 'done')).join('')}</ul></div>`);
     }
     if (brief.questions.length) {
       parts.push(`<div class="drawer-section"><h3>Questions you asked</h3><ul class="brief-list">${brief.questions.map(q =>
-        `<li><span class="dot active"></span><span>${esc(q.text)}</span></li>`).join('')}</ul></div>`);
+        q.about && q.about.length && getNode(q.about[0])
+          ? briefLink('focus-node', q.about[0], esc(q.text), 'active')
+          : `<li><span class="dot active"></span><span>${esc(q.text)}</span></li>`).join('')}</ul></div>`);
     }
     if (brief.answers.length) {
       parts.push(`<div class="drawer-section"><h3>From the agent</h3>${brief.answers.map(a => `<p class="brief-note">${esc(a.text)}</p>`).join('')}</div>`);
+    }
+    const risks = [];
+    for (const n of state.nodes) {
+      if (n.kind !== 'text' && (isRiskNode(n) || hasOpenQuestion(n))) {
+        const stamp = n.stamp || (hasOpenQuestion(n) ? 'QUESTION' : 'CONCERN');
+        risks.push(briefLink('focus-node', n.id, `<span class="risk-badge">${esc(stamp)}</span> ${esc(labelOf(n))}`, ''));
+      }
+    }
+    for (const p of state.proposals) {
+      if (p.status === 'open' && p.kind === 'question') {
+        risks.push(briefLink('focus-proposal', p.id, `<span class="risk-badge">QUESTION</span> ${esc(p.title)}`, ''));
+      }
+    }
+    if (risks.length) {
+      parts.push(`<div class="drawer-section"><h3>Risks and open questions</h3><ul class="brief-list">${risks.join('')}</ul></div>`);
     }
     if (brief.notes.length) {
       parts.push(`<div class="drawer-section"><h3>Notes</h3>${brief.notes.map(n => `<p class="brief-note">${esc(n)}</p>`).join('')}</div>`);
@@ -1872,7 +2696,7 @@
   }
 
   function renderHandback() {
-    const { diff, text } = handbackBuild();
+    const { diff } = handbackBuild();
     const lines = C.summarizeDiff(diff);
     const cover = composerInput.value.trim();
     const openProps = state.proposals.filter(p => p.status === 'open');
@@ -1881,12 +2705,18 @@
       ? `docs/boards/${state.id}.handback.json`
       : `~/Downloads/${state.id}.handback.json`;
     const how = LIVE
-      ? 'The local agent server writes the file next to the board JSON. Your agent applies it with <code>board.mjs apply</code>.'
-      : 'The page downloads the file and copies the same JSON to your clipboard. Give the file (or paste the JSON) to your agent; it folds it in with <code>board.mjs apply</code>.';
+      ? 'The local agent server writes this summary next to the board file so the agent can read it.'
+      : 'The page saves a summary file and copies the same JSON to your clipboard. Give the file or paste the JSON to your agent.';
     const suggestions = openProps.length ? `
       <div class="drawer-section handback-warn">
-        <h3>Unresolved suggestions · ${openProps.length}</h3>
-        <p class="field-hint">Accept or dismiss them here, or leave them open: the agent sees open suggestions as proposals on its next reply.</p>
+        <h3>Unreviewed suggestions · ${openProps.length}</h3>
+        <p class="handback-warning">You have ${openProps.length} unreviewed suggestion${openProps.length === 1 ? '' : 's'} — include, dismiss, or leave open?</p>
+        <div class="btn-row">
+          <button type="button" class="btn primary" data-act="accept-all">Include all</button>
+          <button type="button" class="btn" data-act="dismiss-all">Dismiss all</button>
+          <button type="button" class="btn" data-act="leave-open">${leaveOpenAcknowledged ? 'Leaving open' : 'Leave open'}</button>
+        </div>
+        ${leaveOpenAcknowledged ? `<p class="field-hint">These ${openProps.length} suggestions stay open for the agent to see.</p>` : ''}
         <ul class="handback-sug-list">
           ${openProps.map(p => {
             const locked = isProposalLocked(p);
@@ -1906,31 +2736,32 @@
       <div class="drawer-section">
         <h3>Cover note</h3>
         ${cover
-          ? `<p class="handback-cover">${esc(cover)}</p><p class="field-hint">This text from the message box travels as the handback cover note and clears after sending. <button type="button" class="link-btn" data-act="clear-cover-note">Leave it out</button></p>`
-          : '<p class="field-hint">The message box is empty. Type a note there before opening this panel to attach a cover note.</p>'}
+          ? `<p class="handback-cover">${esc(cover)}</p><p class="field-hint">This text from the prompt bar travels with Build this as the cover note and clears after sending. <button type="button" class="link-btn" data-act="clear-cover-note">Leave it out</button></p>`
+          : '<p class="field-hint">The prompt bar is empty. Type a note there before pressing ⌘↵ to attach a cover note.</p>'}
       </div>`;
-    drawerTitle.textContent = 'Hand back to the agent';
+    const technical = `
+      <details class="tech-details">
+        <summary>Show technical details</summary>
+        <div class="tech-body">
+          <p class="field-hint"><span class="field-label">Destination · ${esc(mode)}</span><br><strong>${esc(dest)}</strong><br>${how}</p>
+          <p class="field-hint">The full board state (nodes, positions, edges, suggestions, messages) travels as JSON, plus the change list above${cover ? ' and the cover note' : ''}. The agent applies it to <code>docs/boards/${esc(state.id)}.board.json</code>.</p>
+          <details class="handback-preview"><summary>Preview the change list JSON</summary><pre>${esc(JSON.stringify(diff, null, 2))}</pre></details>
+          <div class="btn-row"><button type="button" class="btn" data-act="copy-handback">Copy JSON</button></div>
+        </div>
+      </details>`;
+    drawerTitle.textContent = 'Build this';
     drawerBody.innerHTML = `
-      <div class="handback-dest">
-        <span class="field-label">Destination · ${esc(mode)}</span>
-        <strong>${esc(dest)}</strong><br>${how}
-      </div>
       ${suggestions}
       <div class="drawer-section">
-        <h3>Changes since the agent's version</h3>
+        <h3>What changed</h3>
         ${lines.length
           ? `<ul class="handback-list">${lines.map(l => `<li>${esc(l)}</li>`).join('')}</ul>`
-          : '<p class="empty">No changes yet. Move or edit something, accept a suggestion, or send a message first.</p>'}
+          : '<p class="empty">Nothing has changed yet. Move or edit something, accept a suggestion, or send a message first.</p>'}
       </div>
       ${coverSection}
-      <div class="drawer-section">
-        <h3>What is sent</h3>
-        <p class="field-hint">The full board state (nodes, positions, edges, suggestions, messages) as JSON, plus the change list above${cover ? ' and the cover note' : ''}. The agent applies it to <code>docs/boards/${esc(state.id)}.board.json</code>.</p>
-        <details class="handback-preview"><summary>Preview the change list JSON</summary><pre>${esc(JSON.stringify(diff, null, 2))}</pre></details>
-      </div>
+      ${technical}
       <div class="btn-row">
-        <button type="button" class="btn primary" data-act="confirm-handback">${LIVE ? 'Send handback' : 'Save handback file'}</button>
-        <button type="button" class="btn" data-act="copy-handback">Copy JSON</button>
+        <button type="button" class="btn primary" data-act="confirm-handback">Build this</button>
         <button type="button" class="btn" data-act="diff-source">Show changes on canvas</button>
       </div>`;
   }
@@ -1981,6 +2812,7 @@
     pendingAbout = [];
     diffOverlay = null;
     scheduleSave();
+    syncNow();
     renderAll();
     toast('Restored an earlier version. Redo is available with ⇧⌘Z.');
   }
@@ -1992,19 +2824,32 @@
     if (el.dataset.node) {
       const n = getNode(el.dataset.node);
       if (!n) return;
-      if (field === 'source-label' || field === 'source-url') {
+      if (field === 'source-label' || field === 'source-url' || field === 'source-path' || field === 'source-symbol') {
         const i = Number(el.dataset.index);
         n.sources = n.sources || [];
         if (!n.sources[i]) n.sources[i] = { label: '', url: '' };
-        n.sources[i][field === 'source-label' ? 'label' : 'url'] = el.value;
+        const key = field === 'source-label' ? 'label' : field === 'source-url' ? 'url' : field === 'source-path' ? 'path' : 'symbol';
+        if (el.value === '' && (key === 'path' || key === 'symbol')) delete n.sources[i][key];
+        else n.sources[i][key] = el.value;
+      } else if (field === 'leaks' || field === 'pros' || field === 'cons' || field === 'affects') {
+        const arr = String(el.value).split(/[\n,]+/).map(v => v.trim()).filter(Boolean);
+        if (arr.length) n[field] = arr; else delete n[field];
+      } else if (field.startsWith('variant-')) {
+        const key = field.slice('variant-'.length);
+        n.variants = Object.assign({}, n.variants && !Array.isArray(n.variants) ? n.variants : {});
+        if (el.value.trim()) n.variants[key] = el.value;
+        else delete n.variants[key];
+        if (!Object.keys(n.variants).length) delete n.variants;
+      } else if (field === 'sandboxFrame') {
+        n.sandboxFrame = el.value;
       } else if (field === 'check') {
         if (el.value === 'off') delete n.check;
         else n.check = el.value === 'true';
       } else if (field === 'parent') {
         if (el.value) n.parent = el.value;
         else delete n.parent;
-      } else if (field === 'icon' || field === 'stamp' || field === 'subtitle' || field === 'tone' || field === 'size' || field === 'owner' || field === 'meta' || field === 'title' || field === 'text' || field === 'body') {
-        if (el.value === '' && ['icon', 'stamp', 'subtitle', 'owner', 'meta'].includes(field)) delete n[field];
+      } else if (field === 'icon' || field === 'stamp' || field === 'subtitle' || field === 'tone' || field === 'size' || field === 'owner' || field === 'meta' || field === 'title' || field === 'text' || field === 'body' || field === 'role' || field === 'summary' || field === 'interface' || field === 'internals' || field === 'html' || field === 'code' || field === 'optionGroup' || field === 'optionKey') {
+        if (el.value === '' && ['icon', 'stamp', 'subtitle', 'owner', 'meta', 'role', 'summary', 'interface', 'internals', 'code'].includes(field)) delete n[field];
         else n[field] = el.value;
       }
     } else if (el.dataset.edge) {
@@ -2052,6 +2897,27 @@
     if (!btn) return;
     const act = btn.dataset.act;
     const before = C.clone(state);
+    const editActs = ['accept', 'dismiss', 'reopen', 'accept-all', 'dismiss-all', 'unlock', 'delete', 'duplicate', 'ungroup', 'swatch', 'add-source', 'remove-source', 'reverse-edge'];
+    if (editActs.includes(act) && !guardEdit()) return;
+    if (act === 'focus-node') { focusNode(btn.dataset.id); return; }
+    if (act === 'focus-edge') { focusEdge(btn.dataset.id); return; }
+    if (act === 'focus-proposal') { focusProposal(btn.dataset.id); return; }
+    if (act === 'enable-editing') { editMode = true; renderAll(); return; }
+    if (act === 'leave-open') { leaveOpenAcknowledged = true; renderDrawer(); return; }
+    if (act === 'accept-all' || act === 'dismiss-all') {
+      let count = 0;
+      let locked = 0;
+      for (const p of state.proposals.filter(x => x.status === 'open')) {
+        if (act === 'accept-all') {
+          if (isProposalLocked(p)) { locked++; continue; }
+          if (C.acceptProposal(state, p.id)) count++;
+        } else if (C.dismissProposal(state, p.id)) count++;
+      }
+      if (!count) { toast(locked ? 'Locked. Unlock the target (L) to include it.' : 'Nothing to change.'); return; }
+      commit(before);
+      toast(act === 'accept-all' ? `Included ${count} suggestion${count === 1 ? '' : 's'}.${locked ? ` ${locked} locked kept.` : ''}` : `Dismissed ${count} suggestion${count === 1 ? '' : 's'}.`);
+      return;
+    }
     if (act === 'confirm-handback') { closeDrawer(); handback(); return; }
     if (act === 'diff-history') { showHistoryDiff(Number(btn.dataset.index)); return; }
     if (act === 'diff-source') {
@@ -2117,7 +2983,8 @@
     if (act === 'accept') {
       const p = state.proposals.find(x => x.id === btn.dataset.id);
       if (!p) return;
-      C.acceptProposal(state, p.id);
+      if (isProposalLocked(p)) { toast('Locked — unlock the target (L) to apply this suggestion.'); return; }
+      if (!C.acceptProposal(state, p.id)) { toast('Could not apply this suggestion to its target.'); return; }
       commit(before);
       toast(`Accepted: ${p.title}`);
       return;
@@ -2125,7 +2992,7 @@
     if (act === 'dismiss') {
       const p = state.proposals.find(x => x.id === btn.dataset.id);
       if (!p) return;
-      C.dismissProposal(state, p.id);
+      if (!C.dismissProposal(state, p.id)) return;
       commit(before);
       toast(`Dismissed: ${p.title}`);
       return;
@@ -2240,7 +3107,7 @@
           if (!res.ok) throw new Error('handback rejected');
           return res.json();
         })
-        .then(() => finish('Handed back to the agent.'))
+        .then(() => finish('Built this into the agent\'s next reply.'))
         .catch(() => saveHandbackFile(text, finish));
       return;
     }
@@ -2252,8 +3119,8 @@
     download(filename, text);
     copyText(text).then(copied => {
       finish(copied
-        ? `${filename} saved to Downloads and copied. Tell the agent to apply it.`
-        : `${filename} saved to Downloads. Tell the agent to apply it.`);
+        ? 'Summary saved and copied for the agent.'
+        : 'Summary saved for the agent.');
     });
   }
 
@@ -2283,7 +3150,7 @@
     autoGrowComposer();
     commit(before);
     agentNoteDismissed = null;
-    toast('Message queued. Hand back with ⌘↵ so the agent reads it.');
+    toast('Message queued. Press ⌘↵ (Build this) so the agent reads it.');
     composerInput.focus();
   }
 
@@ -2324,7 +3191,7 @@
     const action = quickActionList[Number(btn.dataset.quick)];
     if (!action) return;
     if (action.kind === 'local') {
-      if (action.id === 'group') groupSelection();
+      if (action.id === 'group') previewGroup();
       else if (action.id === 'promote') promoteSelection();
       else if (action.id === 'lock') toggleLock();
       return;
@@ -2383,6 +3250,7 @@
     const target = e.target;
     hideContextMenu();
     if (target.closest && target.closest('.suggestion-chip')) return;
+    if (target.closest && target.closest('[data-nodrag], .sandbox-controls, .pin-overlay, .pin-dot, .dep-summary, .code-toggle, .choose-option')) return;
 
     if (editing && target.closest && target.closest('[contenteditable="true"]')) return;
 
@@ -2417,8 +3285,10 @@
     }
 
     const world = pointerWorld(e);
+    const readOnly = !canEdit();
 
     if (tool === 'note' || tool === 'card' || tool === 'text' || tool === 'stage') {
+      if (readOnly) { guardEdit(); return; }
       if (tool === 'stage') createNode('stage', world);
       else createNode(tool, world);
       e.preventDefault();
@@ -2426,6 +3296,7 @@
     }
 
     if (tool === 'frame') {
+      if (readOnly) { guardEdit(); return; }
       drag = { mode: 'frame', x0: world.x, y0: world.y, x1: world.x, y1: world.y };
       ensureMarquee();
       canvasEl.setPointerCapture(e.pointerId);
@@ -2434,6 +3305,7 @@
     }
 
     if (tool === 'connect') {
+      if (readOnly) { guardEdit(); return; }
       const nodeHost = target.closest && target.closest('.node');
       if (!nodeHost || !nodeHost.dataset.id) return;
       const fromId = nodeHost.dataset.id;
@@ -2453,6 +3325,7 @@
       if (target.closest('[data-check]')) return;
       if (target.closest('[contenteditable="true"]')) return;
       const id = nodeHost.dataset.id;
+      const wasSole = selection.size === 1 && selection.has(id);
       if (e.shiftKey || e.metaKey || e.ctrlKey) {
         if (selection.has(id)) selection.delete(id);
         else selection.add(id);
@@ -2462,11 +3335,13 @@
       } else if (!selection.has(id)) {
         selection = new Set([id]);
         selectedEdge = null;
+        depHiddenId = null;
         renderAll();
       } else if (selectedEdge) {
         selectedEdge = null;
         renderAll();
       }
+      if (readOnly) { updateSelectionBar(); return; }
       const clickedNode = getNode(id);
       if (clickedNode && clickedNode.locked) {
         updateSelectionBar();
@@ -2481,6 +3356,7 @@
       drag = {
         mode: 'drag',
         primary: id,
+        wasSole,
         startWorld: world,
         startBoxes,
         before: C.clone(state),
@@ -2497,8 +3373,13 @@
     if (edgeGroup && edgeGroup.dataset.edge) {
       selection = new Set();
       selectedEdge = edgeGroup.dataset.edge;
+      depHiddenId = null;
       renderAll();
       updateSelectionBar();
+      if (readOnly) return;
+      drag = { mode: 'edge-drag', edgeId: edgeGroup.dataset.edge, startX: e.clientX, startY: e.clientY, moved: false };
+      canvasEl.setPointerCapture(e.pointerId);
+      e.preventDefault();
       return;
     }
 
@@ -2510,6 +3391,7 @@
         renderAll();
       }
     }
+    if (readOnly) return;
     drag = { mode: 'marquee', x0: world.x, y0: world.y, additive: e.shiftKey || e.metaKey || e.ctrlKey, base: new Set(selection) };
     ensureMarquee();
     canvasEl.setPointerCapture(e.pointerId);
@@ -2570,6 +3452,14 @@
       if (el) el.style.width = `${nextW}px`;
       renderEdgesIntoLive();
       updateSelectionBar();
+      return;
+    }
+
+    if (drag.mode === 'edge-drag') {
+      if (!drag.moved && Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY) > 8) {
+        drag.moved = true;
+        canvasEl.classList.add('edge-dragging');
+      }
       return;
     }
 
@@ -2721,6 +3611,18 @@
       }
       return;
     }
+    if (current.mode === 'edge-drag') {
+      canvasEl.classList.remove('edge-dragging');
+      if (current.moved) {
+        const dropped = document.elementFromPoint(lastPointer.x, lastPointer.y);
+        const host = dropped && dropped.closest && dropped.closest('.node');
+        if (!host) {
+          const world = clientToWorld(lastPointer.x, lastPointer.y);
+          openQuickCreate(world, lastPointer.x, lastPointer.y, current.edgeId);
+        }
+      }
+      return;
+    }
     if (current.mode === 'resize') {
       commit(current.before);
       return;
@@ -2734,6 +3636,11 @@
       } else {
         liveBoxes = null;
         drag = null;
+        if (current.wasSole && current.primary) {
+          depHiddenId = depHiddenId === current.primary ? null : current.primary;
+        } else if (selection.size === 1) {
+          depHiddenId = null;
+        }
         renderCanvasOnly();
       }
     }
@@ -2761,6 +3668,7 @@
     if (under && (target === canvasEl || target === worldEl || target === nodesLayer || target === edgesEl)) {
       target = under;
     }
+    if (!canEdit()) { guardEdit(); return; }
     const heading = target.closest && target.closest('[data-heading]');
     if (heading) { startHeadingEdit(heading); return; }
     const nodeHost = target.closest && target.closest('.node');
@@ -2788,23 +3696,76 @@
       selection = new Set();
       selectedEdge = edgeGroup.dataset.edge;
       renderAll();
-      openDrawer('inspector');
+      startEdgeEdit(edgeGroup.dataset.edge, { x: e.clientX, y: e.clientY });
       return;
     }
     if (tool === 'select' && (target === canvasEl || target === worldEl || target === nodesLayer || target === edgesEl)) {
-      if (editing) return;
+      if (editing || !canEdit()) return;
       createNode('note', pointerWorld(e));
     }
   });
 
   canvasEl.addEventListener('click', e => {
-    const chipAct = e.target.closest && e.target.closest('.suggestion-chip [data-act]');
+    const target = e.target;
+    const chipAct = target.closest && target.closest('.suggestion-chip [data-act]');
     if (chipAct) {
       handleSuggestionChip(chipAct.dataset.act, chipAct.dataset.id);
       return;
     }
-    const check = e.target.closest && e.target.closest('[data-check]');
+    const codeToggle = target.closest && target.closest('[data-code-toggle]');
+    if (codeToggle) {
+      const id = codeToggle.dataset.codeToggle;
+      if (expandedNodes.has(id)) expandedNodes.delete(id);
+      else expandedNodes.add(id);
+      renderAll();
+      return;
+    }
+    const chooseOption = target.closest && target.closest('[data-choose-option]');
+    if (chooseOption) { chooseOptionById(chooseOption.dataset.chooseOption); return; }
+    const variantBtn = target.closest && target.closest('[data-variant]');
+    if (variantBtn) {
+      sandboxVariant[variantBtn.dataset.node] = variantBtn.dataset.variant;
+      renderAll();
+      return;
+    }
+    const frameBtn = target.closest && target.closest('[data-frame]');
+    if (frameBtn) {
+      sandboxFrame[frameBtn.dataset.node] = frameBtn.dataset.frame;
+      renderAll();
+      return;
+    }
+    const pinPreview = target.closest && target.closest('[data-pin-preview]');
+    if (pinPreview) {
+      const id = pinPreview.dataset.pinPreview;
+      pinTarget = pinTarget === id ? null : id;
+      closePinPopover();
+      renderAll();
+      if (pinTarget) toast('Click anywhere on the preview to drop your question pin.');
+      return;
+    }
+    const pinOverlay = target.closest && target.closest('[data-pin-overlay]');
+    if (pinOverlay) {
+      const id = pinOverlay.dataset.pinOverlay;
+      const frameEl = pinOverlay.closest('.sandbox-frame');
+      const rect = frameEl ? frameEl.getBoundingClientRect() : pinOverlay.getBoundingClientRect();
+      const xPct = clamp(((e.clientX - rect.left) / Math.max(1, rect.width)) * 100, 0, 100);
+      const yPct = clamp(((e.clientY - rect.top) / Math.max(1, rect.height)) * 100, 0, 100);
+      openPinPopover(id, xPct, yPct, { x: e.clientX, y: e.clientY });
+      return;
+    }
+    const pinDot = target.closest && target.closest('[data-pin-dot]');
+    if (pinDot) {
+      const n = getNode(pinDot.dataset.pinDot);
+      if (n && Array.isArray(n.pins)) {
+        const idx = Number(pinDot.textContent) - 1;
+        const pin = n.pins[idx];
+        if (pin) toast(pin.text || 'Pinned question');
+      }
+      return;
+    }
+    const check = target.closest && target.closest('[data-check]');
     if (check) {
+      if (!guardEdit()) return;
       const host = check.closest('.node');
       const n = host && getNode(host.dataset.id);
       if (!n) return;
@@ -2858,6 +3819,7 @@
       items.push({ label: 'Duplicate', act: 'duplicate' });
       if ((n.kind === 'note' && n.check !== undefined) || n.kind === 'stage') items.push({ label: n.check === true || n.status === 'done' ? 'Mark not done' : 'Mark done', act: 'done' });
       if (n.kind === 'card') items.push({ label: n.stamp === 'DELIVERED' ? 'Remove delivered stamp' : 'Stamp for delivery', act: 'deliver' });
+      if (n.kind === 'sandbox') items.push({ label: 'Pin a question', act: 'pin' });
       if (n.kind === 'frame') items.push({ label: 'Ungroup', act: 'ungroup' });
       items.push({ label: n.locked ? 'Unlock' : 'Lock in place', act: 'lock' });
       items.push({ sep: true });
@@ -2869,7 +3831,8 @@
       selectedEdge = edge.id;
       renderAll();
       ctxTarget = { type: 'edge', id: edge.id, world: pointerWorld(e) };
-      items.push({ label: 'Edit label', act: 'edit' });
+      items.push({ label: 'Edit label in place', act: 'inline' });
+      items.push({ label: 'Open connection editor', act: 'edit' });
       items.push({ label: 'Reverse direction', act: 'reverse' });
       items.push({ sep: true });
       items.push({ label: 'Delete connection', act: 'delete', danger: true });
@@ -2878,6 +3841,7 @@
       ctxTarget = { type: 'canvas', world };
       items.push({ label: 'Add sticky note here', act: 'add-note' });
       items.push({ label: 'Add card here', act: 'add-card' });
+      items.push({ label: 'Add live preview here', act: 'add-sandbox' });
       items.push({ label: 'Paste here', act: 'paste', disabled: !(clipboard && clipboard.nodes.length) });
       items.push({ sep: true });
       items.push({ label: 'Select all', act: 'select-all' });
@@ -2898,6 +3862,8 @@
     const act = btn.dataset.ctx;
     const t = ctxTarget;
     hideContextMenu();
+    const editActs = ['duplicate', 'done', 'deliver', 'lock', 'delete', 'reverse', 'promote', 'ungroup', 'inline', 'pin', 'add-note', 'add-card', 'add-sandbox', 'paste'];
+    if (editActs.includes(act) && !guardEdit()) return;
     if (t.type === 'node') {
       const n = getNode(t.id);
       if (!n) return;
@@ -2905,6 +3871,13 @@
       if (act === 'edit') { openDrawer('inspector'); return; }
       if (act === 'inline') { startInlineEdit(n.id, primaryEditField(n)); return; }
       if (act === 'promote') { promoteSelection(); return; }
+      if (act === 'pin') {
+        pinTarget = n.id;
+        closePinPopover();
+        renderAll();
+        toast('Click anywhere on the preview to drop your question pin.');
+        return;
+      }
       if (act === 'duplicate') { duplicateSelection(); return; }
       if (act === 'done') {
         const before = C.clone(state);
@@ -2928,6 +3901,7 @@
     if (t.type === 'edge') {
       const edge = getEdge(t.id);
       if (!edge) return;
+      if (act === 'inline') { startEdgeEdit(edge.id); return; }
       if (act === 'edit') { openDrawer('inspector'); return; }
       if (act === 'reverse') {
         const before = C.clone(state);
@@ -2943,6 +3917,7 @@
     if (t.type === 'canvas') {
       if (act === 'add-note') { createNode('note', t.world); return; }
       if (act === 'add-card') { createNode('card', t.world); return; }
+      if (act === 'add-sandbox') { createNode('sandbox', t.world); return; }
       if (act === 'paste') { pasteClipboard(t.world); return; }
       if (act === 'select-all') { selectAll(); return; }
       if (act === 'fit') { fit(); return; }
@@ -2972,7 +3947,7 @@
     const act = btn.dataset.sel;
     if (act === 'ask') askAbout();
     else if (act === 'edit') editSelected();
-    else if (act === 'group') groupSelection();
+    else if (act === 'group') previewGroup();
     else if (act === 'done') toggleDone();
     else if (act === 'lock') toggleLock();
     else if (act === 'duplicate') duplicateSelection();
@@ -3019,32 +3994,141 @@
 
   undoBtn.addEventListener('click', undo);
   redoBtn.addEventListener('click', redo);
-  groupBtn.addEventListener('click', () => {
-    if (selection.size >= 2) groupSelection();
-    else {
-      const notes = state.nodes.filter(n => n.kind === 'note');
-      if (notes.length) {
-        toast('Select two or more items first, then Group (⌘G).');
-        selection = new Set(notes.slice(0, Math.min(3, notes.length)).map(n => n.id));
-        renderAll();
-      } else {
-        toast('Add a few notes first, then group them.');
-      }
-    }
-  });
-  briefBtn.addEventListener('click', () => openDrawer(drawerMode === 'brief' ? null : 'brief'));
   suggestBtn.addEventListener('click', () => openDrawer(drawerMode === 'suggestions' ? null : 'suggestions'));
   handbackBtn.addEventListener('click', openHandbackPanel);
-  historyBtn.addEventListener('click', openHistoryPanel);
-  diffBtn.addEventListener('click', toggleSourceDiff);
-  walkthroughBtn.addEventListener('click', toggleWalkthrough);
   diffBarClose.addEventListener('click', closeDiffOverlay);
   walkthroughPrev.addEventListener('click', () => stepWalkthrough(-1));
   walkthroughNext.addEventListener('click', () => stepWalkthrough(1));
   walkthroughClose.addEventListener('click', exitWalkthrough);
-  themeBtn.addEventListener('click', toggleTheme);
-  helpBtn.addEventListener('click', () => toggleModal(true));
   drawerBody.classList.add('drawer-body');
+
+  lensSwitch.addEventListener('click', e => {
+    const btn = e.target.closest('.lens-btn');
+    if (btn) setLens(btn.dataset.lens);
+  });
+  viewToggle.addEventListener('click', () => {
+    if (!state.readOnly) return;
+    editMode = !editMode;
+    renderAll();
+    toast(editMode ? 'Editing enabled for this session.' : 'View only.');
+  });
+  groupBar.addEventListener('click', e => {
+    const btn = e.target.closest('[data-group-act]');
+    if (!btn) return;
+    if (btn.dataset.groupAct === 'apply') applyGroupPreview();
+    else discardGroupPreview();
+  });
+  emptyStateEl.addEventListener('click', e => {
+    const btn = e.target.closest('[data-starter]');
+    if (!btn) return;
+    startFromStarter(btn.dataset.starter);
+  });
+
+  quickCreateEl.addEventListener('click', e => {
+    const btn = e.target.closest('[data-create-kind]');
+    if (!btn || !quickCreateCtx) return;
+    const ctx = quickCreateCtx;
+    closeQuickCreate();
+    const edge = ctx.edgeId ? getEdge(ctx.edgeId) : null;
+    createNode(btn.dataset.createKind, ctx.world, edge ? edge.to : null);
+  });
+  pinAdd.addEventListener('click', submitPinPopover);
+  pinCancel.addEventListener('click', () => { closePinPopover(); renderCanvasOnly(); });
+  pinText.addEventListener('keydown', e => {
+    e.stopPropagation();
+    if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); submitPinPopover(); }
+    if (e.key === 'Escape') { e.preventDefault(); closePinPopover(); renderCanvasOnly(); }
+  });
+  edgeLabelEditor.addEventListener('keydown', e => {
+    e.stopPropagation();
+    if (e.key === 'Enter') { e.preventDefault(); edgeLabelEditor.blur(); }
+    if (e.key === 'Escape') { e.preventDefault(); finishEdgeEdit(true); }
+  });
+  edgeLabelEditor.addEventListener('blur', () => { if (edgeEdit) finishEdgeEdit(false); });
+  toastEl.addEventListener('click', e => {
+    const btn = e.target.closest('[data-toast-act]');
+    if (!btn) return;
+    const act = btn.dataset.toastAct;
+    if (!initialAgentTurn) return;
+    if (act === 'view-changes') {
+      diffOverlay = { before: C.clone(initialAgentTurn.before), label: "Changes from the agent's last turn" };
+      renderAll();
+      return;
+    }
+    if (act === 'undo-agent') {
+      const before = initialAgentTurn.before;
+      initialAgentTurn = null;
+      state = C.clone(before);
+      history = [C.clone(state)];
+      future = [];
+      selection = new Set();
+      selectedEdge = null;
+      pendingAbout = [];
+      diffOverlay = null;
+      scheduleSave();
+      syncNow();
+      renderAll();
+      toast('Agent turn undone.');
+    }
+  });
+
+  function startFromStarter(kind) {
+    if (!guardEdit()) return;
+    if (kind === 'map') {
+      emptyStateDismissed = true;
+      renderEmptyState();
+      composerInput.value = 'Map the system I already have: describe or paste the doc, and lay it out as a clear map with frames and connections.';
+      autoGrowComposer();
+      composerInput.focus();
+      return;
+    }
+    const before = C.clone(state);
+    const center = clientToWorld(innerWidth / 2, innerHeight / 2 - 40);
+    if (kind === 'brainstorm') {
+      state.shape = 'free';
+      const ideas = [
+        { text: 'Write the first idea here', color: 'butter' },
+        { text: 'What if we tried…', color: 'sky' },
+        { text: 'What could go wrong?', color: 'rose' }
+      ];
+      ideas.forEach((idea, i) => {
+        state.nodes.push({
+          id: C.uid(state, 'note'),
+          kind: 'note',
+          color: idea.color,
+          text: idea.text,
+          x: snap(center.x - 260 + i * 250),
+          y: snap(center.y + (i % 2) * 60)
+        });
+      });
+      selection = new Set([state.nodes[state.nodes.length - 3].id]);
+    } else if (kind === 'flow') {
+      state.shape = 'route';
+      state.nodes = [];
+      state.edges = [];
+      state.proposals = [];
+      ['Idea', 'Build', 'Ship'].forEach((title, i) => {
+        state.nodes.push({
+          id: C.uid(state, 's'), kind: 'stage', title, order: i + 1,
+          icon: i === 0 ? 'lightbulb' : i === 1 ? 'wrench' : 'rocket',
+          color: i === 0 ? 'butter' : i === 1 ? 'sky' : 'mint',
+          status: 'todo'
+        });
+      });
+      selection = new Set([state.nodes[0].id]);
+    }
+    selectedEdge = null;
+    pendingGroup = null;
+    commit(before);
+    fit();
+    if (kind === 'brainstorm') {
+      const first = state.nodes[state.nodes.length - 3];
+      if (first) startInlineEdit(first.id, 'text', before, false);
+    } else {
+      const first = state.nodes[0];
+      if (first) startInlineEdit(first.id, 'title');
+    }
+  }
 
   /* ------------------------------ menu/modal/theme ------------------------------ */
 
@@ -3064,10 +4148,11 @@
     else if (act === 'history') openHistoryPanel();
     else if (act === 'diff') toggleSourceDiff();
     else if (act === 'walkthrough') toggleWalkthrough();
+    else if (act === 'brief') openDrawer(drawerMode === 'brief' ? null : 'brief');
     else if (act === 'shortcuts') toggleModal(true);
     else if (act === 'export') {
       download(`${state.id}.board.json`, JSON.stringify(C.clone(state), null, 2) + '\n');
-      toast(`${state.id}.board.json downloaded.`);
+      toast('Board downloaded.');
     } else if (act === 'reset') {
       if (editing) finishInlineEdit();
       try { localStorage.removeItem(STORE_KEY); } catch (error) { /* ignore */ }
@@ -3077,7 +4162,13 @@
       selection = new Set();
       selectedEdge = null;
       pendingAbout = [];
+      pendingGroup = null;
+      expandedNodes = new Set();
+      pinTarget = null;
+      closePinPopover();
       lastExportHash = null;
+      emptyStateDismissed = false;
+      editMode = false;
       closeDrawer();
       fit();
       renderAll();
@@ -3122,7 +4213,7 @@
           [['⇧', 'click'], 'Add or remove from selection'],
           [['⇧', 'drag'], 'Marquee select'],
           [['Enter'], 'Open the editor panel'],
-          [['Double-click'], 'Edit text in place'],
+          [['Double-click'], 'Edit text or an edge label in place'],
           [['X'], 'Toggle done'],
           [['L'], 'Lock or unlock the selection'],
           [['⌘', 'D'], 'Duplicate'],
@@ -3138,9 +4229,9 @@
       </dl></section>
       <section><h3>Board and agent</h3><dl>
         ${rows([
-          [['⌘', '↵'], 'Open the hand back panel'],
-          [['/'], 'Ask the agent about the selection'],
-          [['⌘', 'K'], 'Focus the message box'],
+          [['⌘', '↵'], 'Open the Build this panel'],
+          [['/'], 'Ask about the selection, or pin a preview question'],
+          [['⌘', 'K'], 'Focus the prompt bar'],
           [['P'], 'Open suggestions'],
           [['⇧', 'H'], 'Version history'],
           [['⇧', 'D'], 'Light and dark theme'],
@@ -3183,9 +4274,14 @@
 
     if (key === 'Escape') {
       if (modalOpen()) { toggleModal(false); e.preventDefault(); return; }
+      if (!pinPopover.hidden) { closePinPopover(); renderCanvasOnly(); e.preventDefault(); return; }
+      if (!quickCreateEl.hidden) { closeQuickCreate(); e.preventDefault(); return; }
+      if (edgeEdit) { finishEdgeEdit(true); e.preventDefault(); return; }
+      if (pendingGroup) { discardGroupPreview(); e.preventDefault(); return; }
       if (!contextEl.hidden) { hideContextMenu(); e.preventDefault(); return; }
       if (!menuEl.hidden) { hideMenu(); e.preventDefault(); return; }
       if (drag) return;
+      if (traceState) setTrace(null);
       if (walkthroughIndex >= 0) { exitWalkthrough(); e.preventDefault(); return; }
       if (tool !== 'select') { setTool('select'); e.preventDefault(); return; }
       if (drawerMode) { closeDrawer(); e.preventDefault(); return; }
@@ -3214,14 +4310,26 @@
     if (mod && key.toLowerCase() === 'c') { if (selection.size) { e.preventDefault(); copySelection(); } return; }
     if (mod && key.toLowerCase() === 'v') { if (clipboard) { e.preventDefault(); pasteClipboard(null); } return; }
     if (mod && key.toLowerCase() === 'd') { e.preventDefault(); duplicateSelection(); return; }
-    if (mod && key.toLowerCase() === 'g') { e.preventDefault(); if (e.shiftKey) ungroupSelection(); else groupSelection(); return; }
+    if (mod && key.toLowerCase() === 'g') { e.preventDefault(); if (e.shiftKey) ungroupSelection(); else previewGroup(); return; }
     if (mod && key.toLowerCase() === 'k') { e.preventDefault(); composerInput.focus(); return; }
     if (mod && key === '/') { e.preventDefault(); askAbout(); return; }
 
     if (mod) return;
 
     if (key === '?') { toggleModal(true); return; }
-    if (key === '/') { askAbout(); e.preventDefault(); return; }
+    if (key === '/') {
+      const hit = sandboxAtPoint(lastPointer.x, lastPointer.y);
+      if (hit) {
+        const xPct = clamp(((lastPointer.x - hit.rect.left) / Math.max(1, hit.rect.width)) * 100, 0, 100);
+        const yPct = clamp(((lastPointer.y - hit.rect.top) / Math.max(1, hit.rect.height)) * 100, 0, 100);
+        openPinPopover(hit.id, xPct, yPct, lastPointer);
+        e.preventDefault();
+        return;
+      }
+      askAbout();
+      e.preventDefault();
+      return;
+    }
     if (key === '=' || key === '+') { setZoom(view.scale * 1.18); return; }
     if (key === '-' || key === '_') { setZoom(view.scale / 1.18); return; }
     if (key === '0') { setZoom(1); return; }
@@ -3234,6 +4342,18 @@
     if (!e.shiftKey && k === 'w') { toggleWalkthrough(); return; }
     if (k === 'v') { setTool('select'); return; }
     if (k === 'h') { setTool('hand'); return; }
+    if (k === 'p') { openDrawer(drawerMode === 'suggestions' ? null : 'suggestions'); return; }
+    if ((key === 'ArrowRight' || key === 'ArrowLeft') && walkthroughIndex >= 0) {
+      e.preventDefault();
+      stepWalkthrough(key === 'ArrowRight' ? 1 : -1);
+      return;
+    }
+    if (!canEdit()) {
+      if (['n', 'c', 't', 's', 'a', 'f', 'x', 'l'].includes(k) || key === 'Backspace' || key === 'Delete' || key === 'Enter' || key.startsWith('Arrow')) {
+        guardEdit();
+        return;
+      }
+    }
     if (k === 'n') { setTool('note'); return; }
     if (k === 'c') { setTool('card'); return; }
     if (k === 't') { setTool('text'); return; }
@@ -3242,7 +4362,6 @@
     if (k === 'f') { setTool('frame'); return; }
     if (k === 'x') { toggleDone(); return; }
     if (k === 'l') { toggleLock(); return; }
-    if (k === 'p') { openDrawer(drawerMode === 'suggestions' ? null : 'suggestions'); return; }
 
     if (key === 'Enter') {
       if (selection.size === 1 || selectedEdge) { e.preventDefault(); editSelected(); }
@@ -3290,9 +4409,28 @@
 
   /* ------------------------------ global clicks ------------------------------ */
 
+  canvasEl.addEventListener('pointermove', e => { lastPointer = { x: e.clientX, y: e.clientY }; onTracePointer(e); });
+  canvasEl.addEventListener('pointerleave', () => { if (traceState) setTrace(null); });
+  window.addEventListener('message', e => {
+    const d = e.data;
+    if (!d || typeof d !== 'object') return;
+    if (d.type === 'wb-preview-pointer' && Number.isFinite(d.x) && Number.isFinite(d.y)) {
+      lastPointer = { x: d.x, y: d.y };
+    } else if (d.type === 'wb-preview-key' && d.key === '/') {
+      const hit = sandboxAtPoint(lastPointer.x, lastPointer.y);
+      if (!hit) return;
+      const xPct = clamp(((lastPointer.x - hit.rect.left) / Math.max(1, hit.rect.width)) * 100, 0, 100);
+      const yPct = clamp(((lastPointer.y - hit.rect.top) / Math.max(1, hit.rect.height)) * 100, 0, 100);
+      openPinPopover(hit.id, xPct, yPct, lastPointer);
+    }
+  });
+
   document.addEventListener('pointerdown', e => {
     if (!menuEl.hidden && !e.target.closest('#menu') && !e.target.closest('#menu-btn')) hideMenu();
     if (!contextEl.hidden && !e.target.closest('#context')) hideContextMenu();
+    if (!quickCreateEl.hidden && !e.target.closest('#quick-create')) closeQuickCreate();
+    if (!pinPopover.hidden && !e.target.closest('#pin-popover') && !e.target.closest('[data-pin-overlay]')) { closePinPopover(); }
+    if (traceState) setTrace(null);
   }, true);
 
   window.addEventListener('resize', () => {
@@ -3315,12 +4453,19 @@
     document.documentElement.dataset.theme = 'light';
   }
 
+  let turnBaseline = null;
   if (pendingAgentBaseline && !hadLocalState) {
+    turnBaseline = C.clone(pendingAgentBaseline);
     diffOverlay = { before: pendingAgentBaseline, label: 'Agent edit since your last handback' };
   }
   pendingAgentBaseline = null;
+  composerEl.insertBefore(stagingZone, composerEl.firstChild);
+  recordSourceMeta();
   autoGrowComposer();
   renderAll();
   fit();
   setTool('select');
+  if (state.brief && state.brief.pinned) openDrawer('brief');
+  if (turnBaseline) showAgentTurnToast(turnBaseline);
+  startSourcePolling();
 })();

@@ -13,7 +13,7 @@
   'use strict';
 
   const SHAPES = ['route', 'columns', 'map', 'free'];
-  const KINDS = ['stage', 'note', 'card', 'text', 'column', 'node', 'frame'];
+  const KINDS = ['stage', 'note', 'card', 'text', 'column', 'node', 'frame', 'sandbox'];
   const PROPOSAL_KINDS = ['group', 'owner', 'action', 'question', 'rename', 'link', 'add', 'status'];
   const COLORS = ['peach', 'butter', 'mint', 'sky', 'lilac', 'rose', 'paper'];
   const STAMPS = ['DELIVERED', 'DRAFT', 'OPEN', 'DECIDED', 'RISK', 'QUESTION'];
@@ -34,7 +34,8 @@
     text: { w: 320, h: 44 },
     column: { w: 312, h: 220 },
     node: { w: 224, h: 84 },
-    frame: { w: 320, h: 200 }
+    frame: { w: 320, h: 200 },
+    sandbox: { w: 380, h: 320 }
   };
 
   // Spacing that the layout and the stylesheet both rely on.
@@ -140,6 +141,8 @@
         const chars = Math.max(12, Math.floor(w / (size * 0.54)));
         return Math.max(34, round(14 + wrapCount(node.text || node.title, chars) * (size * 1.35)));
       }
+      case 'sandbox':
+        return node.h || 320;
       case 'column':
       case 'frame':
         return node.h || (DEFAULTS[node.kind] || DEFAULTS.note).h;
@@ -154,6 +157,7 @@
     n._i = index;
     if (n.kind === 'note' && !n.color) n.color = 'butter';
     if (n.kind === 'card' && !n.color) n.color = 'paper';
+    if (n.kind === 'sandbox' && !n.color) n.color = 'paper';
     if (n.kind === 'node' && !n.color) n.color = 'sky';
     if (n.kind === 'stage' && !n.color) n.color = 'butter';
     if (n.kind === 'column' && !n.tone) n.tone = 'neutral';
@@ -633,6 +637,10 @@
       }
       if (n.title && String(n.title).length > 90) warnings.push(`${n.id}: title is ${String(n.title).length} chars; keep titles short`);
       if (n.kind === 'note' && n.text && String(n.text).length > 260) warnings.push(`${n.id}: note text is long for a sticky; split it`);
+      if (n.kind === 'sandbox' && !n.html && !(n.variants && Object.values(n.variants).some(Boolean))) {
+        warnings.push(`${n.id}: sandbox has no html preview yet`);
+      }
+      if (n.kind === 'frame' && n.optionKey && !n.optionGroup) warnings.push(`${n.id}: option frame needs optionGroup so Choose Option can archive its sibling`);
     }
 
     for (const n of board.nodes) {
@@ -908,11 +916,42 @@
     return true;
   }
 
+  /**
+   * Pick one architectural option frame: archive its siblings in the same
+   * optionGroup and lock the chosen frame plus its public interface members.
+   * Pure model helper so both the page and tests agree on the semantics.
+   */
+  function chooseOption(state, id) {
+    const frame = (state.nodes || []).find(n => n.id === id && n.optionKey);
+    if (!frame) return false;
+    const group = frame.optionGroup || frame.optionKey;
+    for (const n of state.nodes) {
+      if (n.id === id || n.kind !== 'frame' || !n.optionKey) continue;
+      if ((n.optionGroup || n.optionKey) !== group) continue;
+      n.archived = true;
+      delete n.chosen;
+      delete n.locked;
+    }
+    frame.archived = false;
+    frame.chosen = true;
+    frame.locked = true;
+    frame.interfaceLocked = true;
+    const memberIds = new Set(frame.members || []);
+    for (const n of state.nodes) if (n.parent === frame.id) memberIds.add(n.id);
+    for (const n of state.nodes) {
+      if (memberIds.has(n.id) || n.id === frame.id) n.interfaceLocked = true;
+    }
+    return true;
+  }
+
   /* ------------------------------- diff ------------------------------- */
 
   const NODE_FIELDS = [
     'title', 'text', 'body', 'color', 'stamp', 'status', 'owner', 'check',
-    'icon', 'sources', 'parent', 'meta', 'subtitle', 'tone', 'size', 'members', 'locked'
+    'icon', 'sources', 'parent', 'meta', 'subtitle', 'tone', 'size', 'members', 'locked',
+    'summary', 'role', 'interface', 'internals', 'leaks', 'html', 'variants',
+    'code', 'source', 'sandboxFrame', 'pins', 'ghost', 'risk',
+    'optionGroup', 'optionKey', 'pros', 'cons', 'affects', 'archived', 'chosen', 'interfaceLocked'
   ];
 
   function diffState(beforeRaw, afterRaw) {
@@ -1095,7 +1134,7 @@
     ICONS, EDGE_KINDS, TEXT_SIZES, DEFAULTS, SPACE,
     isNum, clone, hash, tilt, defaultSize, estimateHeight, normalizeBoard,
     ordered, layoutBoard, curveBetween, routePath, validateBoard,
-    acceptProposal, dismissProposal, revertProposal, diffState, isEmptyDiff,
+    acceptProposal, dismissProposal, revertProposal, chooseOption, diffState, isEmptyDiff,
     summarizeDiff, buildBrief, nodeLabel, uid
   };
 

@@ -20,7 +20,7 @@
 import { createRequire } from 'node:module';
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
-import { dirname, resolve, join, basename } from 'node:path';
+import { dirname, resolve, join, basename, isAbsolute } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import http from 'node:http';
 import { execFileSync } from 'node:child_process';
@@ -98,13 +98,96 @@ function splice(template, token, value) {
   return template.replace(token, () => value);
 }
 
-function buildHtml(board, live = false) {
+function resolveSourceFile(boardDir, file) {
+  if (!file || typeof file !== 'string') return null;
+  const candidates = isAbsolute(file) ? [file] : [resolve(boardDir, file), resolve(process.cwd(), file)];
+  return candidates.find(c => existsSync(c)) || null;
+}
+
+function extractSnippet(text, source) {
+  const lines = String(text || '').replace(/\r\n?/g, '\n').split('\n');
+  const start = Number(source && source.startLine);
+  const end = Number(source && source.endLine);
+  if (Number.isFinite(start) && start > 0) {
+    const stop = Number.isFinite(end) && end >= start ? end : start + 48;
+    return lines.slice(start - 1, Math.min(lines.length, stop)).join('\n').trimEnd();
+  }
+  const symbol = source && source.symbol;
+  if (symbol) {
+    const escaped = String(symbol).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const rx = new RegExp(`(?:function|class|const|let|var|def|export|interface|type|fn|func)\\s+${escaped}\\b|\\b${escaped}\\s*[:=]\\s*(?:async\\s*)?\\(|\\b${escaped}\\s*\\(`);
+    const idx = lines.findIndex(line => rx.test(line));
+    if (idx !== -1) {
+      const out = [lines[idx]];
+      let depth = (lines[idx].match(/\{/g) || []).length - (lines[idx].match(/\}/g) || []).length;
+      for (let i = idx + 1; i < lines.length && out.length < 60; i++) {
+        const line = lines[i];
+        out.push(line);
+        depth += (line.match(/\{/g) || []).length - (line.match(/\}/g) || []).length;
+        if (depth <= 0 && /\}|^\s*$/.test(line) && out.length > 1) break;
+      }
+      return out.join('\n').trimEnd();
+    }
+  }
+  return lines.slice(0, 40).join('\n').trimEnd();
+}
+
+// Hash each linked source file and pull a small read-only code peek into the
+// page. The page compares the hashes across reloads/polls to show Stale.
+function collectSourceMeta(board, boardDir) {
+  const meta = { sources: {}, snippets: {}, missing: [] };
+  for (const n of board.nodes || []) {
+    const parts = [];
+    for (const src of n.sources || []) {
+      const file = src && (src.path || (typeof src.url === 'string' && src.url.startsWith('file:') ? src.url.slice(5) : ''));
+      if (!file) continue;
+      const resolved = resolveSourceFile(boardDir, file);
+      if (!resolved) {
+        meta.missing.push(`${n.id}: source file not found: ${file}`);
+        continue;
+      }
+      try {
+        const bytes = readFileSync(resolved);
+        const hash = createHash('sha256').update(bytes).digest('hex').slice(0, 16);
+        parts.push(`${file}:${hash}`);
+      } catch (error) {
+        meta.missing.push(`${n.id}: cannot read source ${file}: ${error.message}`);
+      }
+    }
+    if (parts.length) meta.sources[n.id] = createHash('sha256').update(parts.join('|')).digest('hex').slice(0, 16);
+
+    const source = n.source || (n.sources || []).find(src => src && (src.path || src.symbol || src.startLine || src.endLine));
+    if (source && (source.path || source.symbol || source.startLine)) {
+      const file = source.path ? resolveSourceFile(boardDir, source.path) : null;
+      if (source.path && !file) meta.missing.push(`${n.id}: source file not found: ${source.path}`);
+      if (file) {
+        try {
+          const text = readFileSync(file, 'utf8');
+          meta.snippets[n.id] = { path: source.path, text: extractSnippet(text, source) };
+        } catch (error) {
+          meta.missing.push(`${n.id}: cannot read source ${source.path}: ${error.message}`);
+        }
+      }
+    } else if (typeof n.code === 'string' && n.code.trim()) {
+      meta.snippets[n.id] = { path: (source && source.path) || 'inline', text: n.code.trimEnd() };
+    }
+  }
+  return meta;
+}
+
+function printMissingSources(meta) {
+  for (const line of meta.missing || []) console.log(`warn   ${line}`);
+}
+
+function buildHtml(board, live = false, meta = null) {
   const normalized = CORE.normalizeBoard(board);
+  const boardMeta = meta || { sources: {}, snippets: {}, missing: [] };
   let html = shell();
   html = splice(html, '/*__STYLE__*/', style());
   html = splice(html, '/*__CORE__*/', core());
   html = splice(html, '/*__UI__*/', ui());
   html = splice(html, '__BOARD_JSON__', escapeForScript(normalized));
+  html = splice(html, '__BOARD_META__', escapeForScript(boardMeta));
   html = splice(html, '__TITLE__', escapeHtml(normalized.title));
   html = splice(html, '__ID__', escapeHtml(normalized.id));
   html = splice(html, '__SHAPE__', escapeHtml(normalized.shape));
@@ -137,6 +220,10 @@ function cmdCheck(args) {
   const board = readJson(args[0], 'board');
   const result = CORE.validateBoard(board);
   const ok = reportValidation(result);
+  if (ok) {
+    const meta = collectSourceMeta(result.board, dirname(resolve(args[0])));
+    printMissingSources(meta);
+  }
   process.exit(ok ? 0 : 1);
 }
 
@@ -149,7 +236,9 @@ function cmdBuild(args) {
   let out = null;
   const outIdx = args.indexOf('--out');
   if (outIdx !== -1) out = args[outIdx + 1];
-  const html = buildHtml(board, false);
+  const meta = collectSourceMeta(result.board, dirname(resolve(boardPath)));
+  printMissingSources(meta);
+  const html = buildHtml(board, false, meta);
   const target = out ? resolve(out) : defaultOut(boardPath, result.board);
   writeFileSync(target, html, 'utf8');
   const rel = target.startsWith(process.cwd()) ? target.slice(process.cwd().length + 1) : target;
@@ -227,9 +316,43 @@ function cmdServe(args) {
           res.end(`board JSON has errors:\n${result.errors.join('\n')}`);
           return;
         }
-        const html = buildHtml(board, true);
+        const meta = collectSourceMeta(result.board, dirname(boardPath));
+        const html = buildHtml(board, true, meta);
         res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' });
         res.end(html);
+        return;
+      }
+      if (req.method === 'GET' && url.pathname === '/sources') {
+        const board = readJson(boardPath, 'board');
+        const normalized = CORE.normalizeBoard(board);
+        const meta = collectSourceMeta(normalized, dirname(boardPath));
+        res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
+        res.end(JSON.stringify({ ok: true, ...meta }));
+        return;
+      }
+      if (req.method === 'POST' && url.pathname === '/sync') {
+        let body = '';
+        req.on('data', chunk => { body += chunk; });
+        req.on('end', () => {
+          try {
+            const payload = JSON.parse(body);
+            const id = payload.board || readBoardId();
+            const target = join(dirname(boardPath), `${id}.sync.json`);
+            writeFileSync(target, JSON.stringify({ ...payload, syncedAt: new Date().toISOString() }, null, 2) + '\n', 'utf8');
+            res.writeHead(200, { 'content-type': 'application/json' });
+            res.end(JSON.stringify({ ok: true, file: target }));
+          } catch (error) {
+            res.writeHead(400, { 'content-type': 'application/json' });
+            res.end(JSON.stringify({ ok: false, error: error.message }));
+          }
+        });
+        return;
+      }
+      if (req.method === 'GET' && url.pathname === '/sync') {
+        const id = readBoardId();
+        const target = join(dirname(boardPath), `${id}.sync.json`);
+        res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
+        res.end(JSON.stringify({ ok: true, file: existsSync(target) ? target : null }));
         return;
       }
       if (req.method === 'POST' && url.pathname === '/handback') {
@@ -266,6 +389,7 @@ function cmdServe(args) {
   server.listen(port, '127.0.0.1', () => {
     console.log(`serving http://127.0.0.1:${port}/ for ${boardPath}`);
     console.log('handback goes to POST /handback and lands next to the board JSON; rebuilding happens on every load');
+    console.log('live edits mirror to POST /sync (<id>.sync.json); /sources reports linked file hashes and code peeks');
     console.log('open the URL in a browser, or press Ctrl+C to stop');
   });
 }
