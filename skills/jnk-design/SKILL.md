@@ -94,6 +94,9 @@ state, so a fresh session resumes with `jnk-pickup`.
 
 Designing slices three and four is speculation the first checkpoint will correct.
 
+When the user wants to move the design around or decide on it together, put it
+on an interactive board with `jnk-whiteboard`.
+
 ## Output
 
 Thread file written / the decision and its trade-off / the first-slice contract

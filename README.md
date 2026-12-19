@@ -15,6 +15,8 @@ an agent's work verifiable, and a short instruction set beats a long one.**
   `jnk-verify`, `jnk-commit`, and the modes: `oneshot`, `debug`, `grill`,
   `attack`, `refactor`, `handoff`, `pickup`, `worktree`, `correct`, `verify-app`,
   `interrogate`, `eval`, `delegate`, `legacy`.
+- `skills/jnk-whiteboard/` — an interactive whiteboard the agent lays out, the
+  human edits, and a reviewed hand back returns to the agent.
 - `skills/misc/` — non-coding skills (`teach`, `slides`, `create-exercise`,
   `explain`).
 - `skills/writing/` — the voice for everything a person reads: answers, docs,
@@ -63,10 +65,9 @@ Everything else this workflow used to write is gone. A change produces:
 | `jnk-verify` | The gate stack, the real path exercised, the blast radius proved, the diff audited against `AGENTS.md`. |
 | `jnk-commit` | Checkpoints become a story of one-line conventional commits. |
 
-You start a beat; the agent follows it and stops at the next gate. Only
-`jnk-grill` and `jnk-legacy` are model-invocable — every other beat's description
-would otherwise cost prompt tokens on every turn, for a decision the user is
-making anyway.
+You start a beat; the agent follows it and stops at the next gate. Only `jnk-grill`, `jnk-legacy`, and `jnk-whiteboard` are model-invocable
+— every other skill's description would otherwise cost prompt tokens on every
+turn, for a decision the user is making anyway.
 
 ## The gates
 
