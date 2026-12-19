@@ -29,6 +29,7 @@ const readBoard = file => JSON.parse(readFileSync(join(HERE, '..', file), 'utf8'
 const DEMO = readBoard('assets/demo.board.json');
 const COLUMNS = readBoard('scripts/fixtures/columns.board.json');
 const MAP = readBoard('scripts/fixtures/map.board.json');
+const FORK = readBoard('scripts/fixtures/fork.board.json');
 const clone = v => JSON.parse(JSON.stringify(v));
 
 let passed = 0;
@@ -66,7 +67,7 @@ function runCli(args, options = {}) {
 /* ----------------------------- fixtures ----------------------------- */
 
 test('the demo and fixture boards are valid with no layout collisions', () => {
-  for (const board of [DEMO, COLUMNS, MAP]) {
+  for (const board of [DEMO, COLUMNS, MAP, FORK]) {
     const result = C.validateBoard(board);
     assert.deepEqual(result.errors, [], `${board.id} errors`);
     assert.deepEqual(result.warnings, [], `${board.id} warnings`);
@@ -415,7 +416,7 @@ test('hand back does not reuse the browser save shortcut', () => {
   const ui = readFileSync(join(SKILL, 'assets', 'whiteboard.js'), 'utf8');
   assert.ok(ui.includes("mod && key === 'Enter'"), 'window keydown binds mod+Enter to hand back');
   assert.ok(ui.includes("e.key === 'Enter' && (e.metaKey || e.ctrlKey)"), 'composer keys mod+Enter to hand back');
-  assert.ok(ui.includes("[['⌘', '↵'], 'Open the hand back panel']"), 'shortcut sheet lists mod+Enter');
+  assert.ok(ui.includes("[['⌘', '↵'], 'Open the Build this panel']"), 'shortcut sheet lists mod+Enter');
 });
 
 test('the collaboration layer is wired: quick actions, walkthrough, diff overlay, staging, cover note', () => {
@@ -444,17 +445,20 @@ test('the collaboration layer is wired: quick actions, walkthrough, diff overlay
   assert.ok(css.includes('.diff-ghost') && css.includes('body.walkthrough .node:not(.walkthrough-current)'), 'diff and walkthrough styles exist');
 });
 
-test('hand back opens a destination panel before anything is sent', () => {
+test('Build this opens a human review panel before anything is sent', () => {
   const ui = readFileSync(join(SKILL, 'assets', 'whiteboard.js'), 'utf8');
   const html = readFileSync(join(SKILL, 'assets', 'shell.html'), 'utf8');
   assert.ok(ui.includes('function openHandbackPanel()'), 'a panel opener exists');
   assert.ok(ui.includes("handbackBtn.addEventListener('click', openHandbackPanel)"), 'the button opens the panel');
   assert.ok(!ui.includes("handbackBtn.addEventListener('click', handback)"), 'the button does not download on one click');
-  assert.ok(ui.includes("drawerTitle.textContent = 'Hand back to the agent'"), 'the panel names its destination');
-  assert.ok(ui.includes('Destination ·'), 'the panel states where the handback goes');
+  assert.ok(ui.includes("drawerTitle.textContent = 'Build this'"), 'the panel is named Build this');
+  assert.ok(ui.includes('Show technical details'), 'paths, JSON and clipboard live under a technical details toggle');
+  assert.ok(ui.includes('You have ${openProps.length} unreviewed suggestion'), 'the panel warns about unreviewed suggestions');
+  assert.ok(ui.includes('data-act="accept-all"') && ui.includes('data-act="dismiss-all"') && ui.includes('data-act="leave-open"'), 'the warning offers include, dismiss and leave open');
   assert.ok(ui.includes('data-act="confirm-handback"'), 'the panel has an explicit confirm');
-  assert.ok(ui.includes('data-act="copy-handback"'), 'the panel can copy the JSON');
-  assert.match(html, /id="handback-btn"[^>]*>Hand back…</, 'the button signals it opens a panel');
+  assert.ok(ui.includes('data-act="copy-handback"'), 'the technical details can copy the JSON');
+  assert.match(html, /id="handback-btn"[^>]*>Build this</, 'the primary button says Build this');
+  assert.ok(!/id="handback-btn"[^>]*>Hand back/.test(html), 'the primary UI drops hand back jargon');
 });
 
 test('locks, outline zoom, history and on-canvas suggestions are wired', () => {
@@ -466,6 +470,82 @@ test('locks, outline zoom, history and on-canvas suggestions are wired', () => {
   assert.ok(ui.includes('function suggestionChipsHTML(boxes)'), 'suggestions render on the canvas');
   assert.ok(ui.includes('data-act="accept-proposal"') && ui.includes('data-act="dismiss-proposal"'), 'canvas chips accept and dismiss');
   assert.ok(ui.includes("if (clickedNode && clickedNode.locked)"), 'locked nodes cannot be dragged');
+});
+
+/* ----------------------------- round 3 features ----------------------------- */
+
+test('chooseOption archives siblings and locks the chosen public interface', () => {
+  const state = C.normalizeBoard(clone(FORK));
+  assert.equal(C.chooseOption(state, 'f-a'), true);
+  const a = state.nodes.find(n => n.id === 'f-a');
+  const b = state.nodes.find(n => n.id === 'f-b');
+  assert.equal(a.chosen, true);
+  assert.equal(a.locked, true);
+  assert.equal(a.interfaceLocked, true);
+  assert.equal(b.archived, true);
+  assert.equal(b.chosen, undefined);
+  assert.equal(state.nodes.find(n => n.id === 'c-card').interfaceLocked, true);
+  assert.equal(C.chooseOption(state, 'missing'), false);
+});
+
+test('sandbox, option frames, ghost notes and new card fields normalize and diff', () => {
+  const board = C.normalizeBoard(clone(FORK));
+  const sandbox = board.nodes.find(n => n.id === 's-live');
+  assert.equal(sandbox.kind, 'sandbox');
+  assert.equal(sandbox.sandboxFrame, 'desktop');
+  assert.ok(sandbox.variants.b.includes('Option B'));
+  assert.equal(board.nodes.find(n => n.id === 'n-ghost').ghost, true);
+  assert.equal(board.readOnly, true);
+  assert.deepEqual(board.walkthrough, ['c-card', 'c-risk']);
+  const changed = clone(FORK);
+  changed.nodes.find(n => n.id === 'c-card').interface = 'start(job, options)\nstop()';
+  const diff = C.diffState(FORK, changed);
+  assert.equal(diff.edited.length, 1);
+  assert.ok(diff.edited[0].fields.includes('interface'));
+  const missing = C.validateBoard({ id: 'x', title: 'X', shape: 'free', nodes: [{ id: 's', kind: 'sandbox', title: 'Empty' }] });
+  assert.ok(missing.warnings.some(w => w.includes('sandbox has no html preview')));
+  const noGroup = C.validateBoard({ id: 'x', title: 'X', shape: 'free', nodes: [{ id: 'f', kind: 'frame', title: 'A', optionKey: 'A' }] });
+  assert.ok(noGroup.warnings.some(w => w.includes('option frame needs optionGroup')));
+});
+
+test('the UI exposes the calm top bar, lenses, empty state, previews, pins and focus', () => {
+  const ui = readFileSync(join(SKILL, 'assets', 'whiteboard.js'), 'utf8');
+  const html = readFileSync(join(SKILL, 'assets', 'shell.html'), 'utf8');
+  const css = readFileSync(join(SKILL, 'assets', 'whiteboard.css'), 'utf8');
+  for (const needle of [
+    'function setLens(', "suggestBtn.hidden = open === 0", "handbackBtn.textContent = dirty ? `Build this · ${changes}` : 'Build this'",
+    'function renderEmptyState()', 'function startFromStarter(', 'function sandboxHTML(', 'function sandboxVariants(',
+    'function chooseOptionById(', 'function openPinPopover(', 'function submitPinPopover(', 'function sandboxAtPoint(',
+    'function focusNode(', 'function focusEdge(', 'function focusProposal(', 'function applyTrace(', 'function setTrace(',
+    'function previewGroup(', 'function applyGroupPreview(', 'function discardGroupPreview(', 'function renderGroupPreview(',
+    'function startEdgeEdit(', 'function finishEdgeEdit(', 'function openQuickCreate(', 'function closeQuickCreate(',
+    'function recordSourceMeta()', 'function startSourcePolling()', 'function syncNow()', 'function showAgentTurnToast(',
+    'data-pin-overlay', 'data-pin-preview', 'data-variant', 'data-frame', 'data-pin-dot', 'data-code-toggle',
+    '/sync', '/sources', 'Show technical details', 'View only', 'Connected', 'Offline — copy summary',
+    "prompt('Why is this shallow?'", "prompt('Find leaks'", "prompt('Preview UI'", "prompt('2 architecture options'", "prompt('Turn into flow'",
+    "local('Group these', 'group')", 'titleInput.readOnly = !canEdit()'
+  ]) assert.ok(ui.includes(needle), `whiteboard.js is missing ${needle}`);
+  for (const needle of [
+    'id="lens-switch"', 'data-lens="build"', 'data-lens="flow"', 'data-lens="risks"', 'id="empty-state"', 'data-starter="brainstorm"',
+    'data-starter="flow"', 'data-starter="map"', 'id="group-bar"', 'data-group-act="apply"', 'data-group-act="discard"',
+    'id="quick-create"', 'id="pin-popover"', 'id="pin-text"', 'id="trace-hint"', 'id="edge-label-editor"',
+    'id="view-toggle"', 'id="board-meta"', 'id="group-preview-layer"', 'Enter adds a message · ⌘↵ Build this · text here becomes a cover note'
+  ]) assert.ok(html.includes(needle), `shell.html is missing ${needle}`);
+  for (const needle of [
+    '.lens-switch', '.empty-state', '.starter-chip', '.sandbox-card', '.sandbox-variants', '.variant-btn', '.option-frame',
+    '.node.option-archived', '.pin-overlay', '.pin-dot', '.trace-in', '.trace-out', '.dep-summary',
+    '.card-contract', '.code-detail', '.code-toggle', '.role-badge', '.group-preview-box', '.tech-details',
+    '.canvas[data-level="0"]', '.canvas[data-level="1"]', '.canvas[data-level="2"]', '.canvas[data-level="3"]',
+    'body[data-lens="flow"]', 'body[data-lens="risks"]', 'body[data-readonly="1"]', '.composer .staging-zone'
+  ]) assert.ok(css.includes(needle), `whiteboard.css is missing ${needle}`);
+  assert.ok(!/id="history-btn"|id="diff-btn"|id="walkthrough-btn"|id="brief-btn"|id="theme-btn"/.test(html), 'secondary actions moved under the menu');
+  assert.ok(html.includes('data-act="history"') && html.includes('data-act="diff"') && html.includes('data-act="walkthrough"') && html.includes('data-act="brief"'), 'menu carries history, diff, walkthrough and brief');
+  assert.ok(ui.includes("if (!canEdit())") || ui.includes('guardEdit()'), 'read-only writes are guarded');
+  assert.ok(ui.includes('function zoomLevel()') && ui.includes('if (scale < 0.45) return 0;') && ui.includes('if (scale < 0.75) return 1;') && ui.includes('if (scale < 1.10) return 2;'), 'four disclosure layers come from scale');
+  assert.ok(ui.includes("el.offsetHeight"), 'visible card heights are measured for edge and chip rerouting');
+  assert.ok(ui.includes("canvasEl.dataset.level = String(zoomLevel())"), 'disclosure layer is set on the canvas');
+  assert.ok(ui.includes("if (state.brief && state.brief.pinned) openDrawer('brief')"), 'a pinned brief opens with the page');
+  assert.ok(ui.includes('composerEl.insertBefore(stagingZone, composerEl.firstChild)'), 'staging sits near the prompt bar');
 });
 
 /* ----------------------------- CLI ----------------------------- */
@@ -491,7 +571,7 @@ test('board.mjs build writes one self-contained page with the board inlined', ()
   assert.ok(html.length > 60000, 'page carries the engine');
   assert.ok(html.includes('"id":"coffee-cart-launch"'), 'board JSON is inlined');
   assert.ok(!html.includes('/*__STYLE__*/') && !html.includes('/*__CORE__*/') && !html.includes('/*__UI__*/'), 'all slots filled');
-  assert.ok(!html.includes('__BOARD_JSON__') && !html.includes('__SOURCE_REV__'), 'no template tokens left');
+  assert.ok(!html.includes('__BOARD_JSON__') && !html.includes('__SOURCE_REV__') && !html.includes('__BOARD_META__'), 'no template tokens left');
   assert.ok(!/<script[^>]+src=/i.test(html), 'no external scripts');
   assert.ok(!/<link[^>]+stylesheet/i.test(html), 'no external stylesheets');
   assert.ok(html.includes('data-source-rev='), 'page carries a source hash');
@@ -539,6 +619,36 @@ test('board.mjs apply rejects a handback for another board', () => {
   const result = runCli(['apply', boardPath, handbackPath]);
   assert.equal(result.code, 1);
   assert.match(result.err, /handback is for board/);
+});
+
+test('board.mjs build embeds source hashes and code peeks from disk', () => {
+  const out = join(tmp, 'fork.html');
+  const result = runCli(['build', join(SKILL, 'scripts', 'fixtures', 'fork.board.json'), '--out', out]);
+  assert.equal(result.code, 0, result.err);
+  const html = readFileSync(out, 'utf8');
+  const metaMatch = html.match(/<script id="board-meta" type="application\/json">([\s\S]*?)<\/script>/);
+  assert.ok(metaMatch, 'board meta script is present');
+  const meta = JSON.parse(metaMatch[1].replace(/\\u003c/g, '<'));
+  assert.match(meta.sources['c-card'], /^[a-f0-9]{16}$/);
+  assert.match(meta.sources['c-risk'], /^[a-f0-9]{16}$/);
+  assert.match(meta.snippets['c-card'].text, /function chooseOption/);
+  assert.match(meta.snippets['c-risk'].text, /name: jnk-whiteboard/);
+  const missingBoard = clone(FORK);
+  missingBoard.id = 'missing-src';
+  missingBoard.nodes.find(n => n.id === 'c-card').sources[0].path = 'no/such/file.js';
+  const missingPath = join(tmp, 'missing.board.json');
+  writeFileSync(missingPath, JSON.stringify(missingBoard));
+  const built = runCli(['build', missingPath, '--out', join(tmp, 'missing.html')]);
+  assert.match(built.out, /warn\s+c-card: source file not found: no\/such\/file\.js/);
+});
+
+test('board.mjs serve wires live sync and source polling routes', () => {
+  const cli = readFileSync(join(SKILL, 'scripts', 'board.mjs'), 'utf8');
+  for (const needle of ["url.pathname === '/sources'", "url.pathname === '/sync'", 'collectSourceMeta', "'/handback'"]) {
+    assert.ok(cli.includes(needle), `board.mjs is missing ${needle}`);
+  }
+  const html = readFileSync(join(SKILL, 'assets', 'shell.html'), 'utf8');
+  assert.ok(html.includes('__BOARD_META__'), 'shell carries the board meta slot');
 });
 
 /* ----------------------------- done ----------------------------- */
