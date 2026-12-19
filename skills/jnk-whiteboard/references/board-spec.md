@@ -196,3 +196,62 @@ affects what the human should do next. Put answers on the board itself.
 Spacing constants live in `assets/board-core.js` (`SPACE`). Change them there
 and in `assets/whiteboard.css` together; `scripts/test-engine.mjs` pins the
 behaviour they produce.
+
+## Additional node and board fields
+
+These fields extend the base contract above.
+
+### `sandbox`: an embedded live UI preview
+
+| Field | Values | Notes |
+| --- | --- | --- |
+| `title`, `subtitle` | short strings | Header of the preview card. |
+| `html` | self-contained HTML string | Default preview. Inline CSS and JS work; so do bundled React or compiled JSX. |
+| `variants` | `{ "before": html, "a": html, "b": html }` | Optional in-place `Before | Option A | Option B` toggle. The object keys become the segmented control. |
+| `sandboxFrame` | `desktop` or `mobile` | Opening width. The human can switch width on the card. |
+| `pins` | array of `{ id, x, y, text }` | Saved point-and-comment pins; `x`/`y` are percentages of the preview frame. The page adds these when the human pins a question. |
+
+### Contract fields on `card`
+
+| Field | Values | Notes |
+| --- | --- | --- |
+| `role` | short string, e.g. `UI`, `Route`, `Port`, `Leak` | Role badge shown at Shape zoom. |
+| `summary` | one line | Shown at Shape zoom instead of the body. Defaults to the first body line. |
+| `interface` | light markdown/string | Public interface, shown under Contract zoom. |
+| `internals` | light markdown/string | What stays hidden inside. |
+| `leaks` | array of short strings | Internals that escaped the public interface. |
+| `code` | string | Optional inline snippet override for the Code layer. |
+
+### `sources` file links and `source` slice
+
+A `sources` entry may carry `path` and `symbol` in addition to `label` and
+`url`. `build` and `serve` resolve `path` against the board folder and the
+working directory, hash it, and pull a snippet around `symbol`, `startLine` and
+`endLine`. A single `source` object on a card does the same without the list.
+Hash changes mark the card `Stale`. Missing files print a `warn` from `check`
+and `build`.
+
+### Option frames
+
+A `frame` with `optionKey` becomes a dashed option frame:
+
+| Field | Values | Notes |
+| --- | --- | --- |
+| `optionGroup` | string | Frames in one group compete. Required on option frames. |
+| `optionKey` | string, e.g. `A` or `B` | Label in the header and on `Choose Option A`. |
+| `pros`, `cons` | arrays of strings | Shown in two columns inside the frame. |
+| `affects` | array of short strings | Modules or areas this option touches. |
+| `chosen` | boolean | Set by Choose Option for the winner. |
+| `archived` | boolean | Set by Choose Option for losing siblings; they collapse to a pill. |
+| `interfaceLocked` | boolean | Set on the chosen frame and its members. |
+
+### Ghost notes and board settings
+
+- A `note` with `"ghost": true` draws dashed and faint, for a "Things you
+  haven't thought of" placeholder.
+- `readOnly: true` opens the page view only. The top bar offers a session edit
+  toggle.
+- `brief.pinned: true` opens the Brief drawer with the page.
+- `walkthrough: ["node-id", …]` sets a custom Walkthrough order.
+- `messages[].pin` stores `{ x, y }` percentages for a question pinned on a
+  preview; `about` names the preview node.

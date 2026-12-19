@@ -132,3 +132,22 @@ nodes for components and a `QUESTION` card per open IOU.
 4. Count the boxes in one view. A primer that needs a zoom to read is two
    boards: split it, or promote the detail into `card` bodies the human can
    open and edit.
+
+## Live previews, option frames and read-only boards
+
+- Put a `sandbox` node beside the cards it demonstrates. It keeps its width
+  (380 by default) and can sit loose or inside a column/frame. In a `map`, leave
+  it outside frames unless it belongs to one cluster.
+- Architectural forks use two or three option `frame` nodes in a `free` or `map`
+  board with pinned `x`/`y`. Their members are cards with `parent: <frame id>`
+  or listed in `members`. Give each frame the same `optionGroup` and the
+  `pros`, `cons` and `affects` arrays. `Choose Option A` archives the others to
+  compact pills.
+- For a briefing, set `readOnly: true` and `brief.pinned: true`. Put the
+  narrative order in `walkthrough` when route or column order is not the story.
+  Keep the opening board within one fit view.
+- A `free` board with three to five loose notes can use ghost notes for gaps.
+  Do not mix ghost notes with delivered results; ghosts are for optional ideas.
+- Source paths are relative to the board folder or the repo root. Prefer
+  `../../src/path.ts` from `docs/boards/` or a repo-root path when the board is
+  built from the repo root.
