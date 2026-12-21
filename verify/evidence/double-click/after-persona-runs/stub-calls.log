@@ -1,0 +1,40 @@
+2026-12-14T06:04:08.194Z  POST /api/vps/generate-personas  auth=Bearer verify  body={"personaDescription":"B2B SaaS founders at 10-40 person companies, aged 30-45, fighting churn on a self-serve plan.","count":7,"mode":"strategy"}
+2026-12-14T06:04:08.210Z  GET /api/vps/analyze-progress?runId=pt-stub-freeform-a1  auth=Bearer verify  body=null
+2026-12-14T06:04:08.217Z  GET /api/vps/persona-result?runId=pt-stub-freeform-a1  auth=Bearer verify  body=null
+2026-12-14T06:04:08.228Z  GET /api/vps/analyze-progress?runId=pt-stub-freeform-a1  auth=Bearer verify  body=null
+2026-12-14T06:04:09.218Z  GET /api/vps/persona-result?runId=pt-stub-freeform-a1  auth=Bearer verify  body=null
+2026-12-14T06:04:15.458Z  POST /api/vps/generate-personas  auth=Bearer verify  body={"personaDescription":"Target audience: HR managers at mid-size firms\n\nGoals they are trying to accomplish: Save time\n\nBiggest frustration: Too much manual work\n\nCurrent solution: Spreadsheet\n\nTop factors when choosing a product: Price\n\nAudience knowledge confidence: MEDIUM-HIGH - based on some direct conversations\n\nPrimary decisions to model: Landing pages","count":4,"mode":"strategy"}
+2026-12-14T06:04:15.473Z  GET /api/vps/analyze-progress?runId=pt-stub-survey-b1  auth=Bearer verify  body=null
+2026-12-14T06:04:15.484Z  GET /api/vps/persona-result?runId=pt-stub-survey-b1  auth=Bearer verify  body=null
+2026-12-14T06:04:15.491Z  GET /api/vps/analyze-progress?runId=pt-stub-survey-b1  auth=Bearer verify  body=null
+2026-12-14T06:04:16.475Z  GET /api/vps/persona-result?runId=pt-stub-survey-b1  auth=Bearer verify  body=null
+2026-12-14T06:04:21.307Z  POST /api/vps/generate-personas  auth=Bearer verify  body={"personaDescription":"Second run: operations leads at logistics firms, 200-800 staff.","count":3,"mode":"strategy"}
+2026-12-14T06:04:21.319Z  GET /api/vps/analyze-progress?runId=pt-stub-freeform-c1  auth=Bearer verify  body=null
+2026-12-14T06:04:21.325Z  GET /api/vps/persona-result?runId=pt-stub-freeform-c1  auth=Bearer verify  body=null
+2026-12-14T06:04:21.330Z  GET /api/vps/analyze-progress?runId=pt-stub-freeform-c1  auth=Bearer verify  body=null
+2026-12-14T06:04:22.325Z  GET /api/vps/persona-result?runId=pt-stub-freeform-c1  auth=Bearer verify  body=null
+2026-12-14T06:04:23.911Z  POST /api/vps/generate-personas  auth=Bearer verify  body={"personaDescription":"Double-click probe: product managers at developer-tool companies.","count":2,"mode":"strategy"}
+2026-12-14T06:04:23.918Z  GET /api/vps/analyze-progress?runId=pt-stub-dblclick-e1  auth=Bearer verify  body=null
+2026-12-14T06:04:23.923Z  GET /api/vps/persona-result?runId=pt-stub-dblclick-e1  auth=Bearer verify  body=null
+2026-12-14T06:04:23.927Z  GET /api/vps/analyze-progress?runId=pt-stub-dblclick-e1  auth=Bearer verify  body=null
+2026-12-14T06:04:24.921Z  GET /api/vps/persona-result?runId=pt-stub-dblclick-e1  auth=Bearer verify  body=null
+2026-12-14T06:04:25.926Z  GET /api/vps/analyze-progress?runId=pt-stub-dblclick-e1  auth=Bearer verify  body=null
+2026-12-14T06:04:25.934Z  GET /api/vps/persona-result?runId=pt-stub-dblclick-e1  auth=Bearer verify  body=null
+2026-12-14T06:04:30.800Z  POST /api/vps/generate-personas  auth=Bearer verify  body={"personaDescription":"Slow-backend double-click probe: data leads at retail groups.","count":2,"mode":"strategy"}
+2026-12-14T06:04:32.320Z  GET /api/vps/analyze-progress?runId=pt-stub-dblclick-slow-e2  auth=Bearer verify  body=null
+2026-12-14T06:04:32.331Z  GET /api/vps/persona-result?runId=pt-stub-dblclick-slow-e2  auth=Bearer verify  body=null
+2026-12-14T06:04:32.340Z  GET /api/vps/analyze-progress?runId=pt-stub-dblclick-slow-e2  auth=Bearer verify  body=null
+2026-12-14T06:04:33.320Z  GET /api/vps/persona-result?runId=pt-stub-dblclick-slow-e2  auth=Bearer verify  body=null
+2026-12-14T06:04:34.319Z  GET /api/vps/analyze-progress?runId=pt-stub-dblclick-slow-e2  auth=Bearer verify  body=null
+2026-12-14T06:04:34.327Z  GET /api/vps/persona-result?runId=pt-stub-dblclick-slow-e2  auth=Bearer verify  body=null
+2026-12-14T06:04:42.835Z  POST /api/vps/generate-personas  auth=Bearer verify  body={"personaDescription":"Same-tick probe: same audience, squeezed into one gesture.","count":2,"mode":"strategy"}
+2026-12-14T06:04:42.849Z  GET /api/vps/analyze-progress?runId=pt-stub-tick-f1  auth=Bearer verify  body=null
+2026-12-14T06:04:42.861Z  GET /api/vps/persona-result?runId=pt-stub-tick-f1  auth=Bearer verify  body=null
+2026-12-14T06:04:42.869Z  GET /api/vps/analyze-progress?runId=pt-stub-tick-f1  auth=Bearer verify  body=null
+2026-12-14T06:04:43.849Z  GET /api/vps/persona-result?runId=pt-stub-tick-f1  auth=Bearer verify  body=null
+2026-12-14T06:04:44.850Z  GET /api/vps/analyze-progress?runId=pt-stub-tick-f1  auth=Bearer verify  body=null
+2026-12-14T06:04:44.857Z  GET /api/vps/persona-result?runId=pt-stub-tick-f1  auth=Bearer verify  body=null
+2026-12-14T06:04:52.363Z  POST /api/vps/generate-personas  auth=Bearer verify  body={"personaDescription":"Back-button probe: procurement leads at hospital groups.","count":2,"mode":"strategy"}
+2026-12-14T06:04:53.882Z  GET /api/vps/persona-result?runId=pt-stub-back-g1  auth=Bearer verify  body=null
+2026-12-14T06:04:53.888Z  GET /api/vps/analyze-progress?runId=pt-stub-back-g1  auth=Bearer verify  body=null
+2026-12-14T06:04:54.885Z  GET /api/vps/persona-result?runId=pt-stub-back-g1  auth=Bearer verify  body=null

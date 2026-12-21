@@ -1,6 +1,6 @@
 ---
 name: jnk-design
-description: Understand a change, choose its direction, and shape the first slice before building. Use when the request touches more than one file, when the approach is not obvious, or when a decision is expensive to reverse. Writes a thread file, a design doc when it earns one, and a route to the first gate.
+description: Understand a change, choose its direction, and shape the first slice before building. Use when the request touches more than one file, when the approach is not obvious, or when a decision is expensive to reverse. Writes a thread file, a design doc when it earns one, a standalone interactive design page, and a route to the first gate.
 disable-model-invocation: true
 ---
 
@@ -8,10 +8,10 @@ disable-model-invocation: true
 
 > Read, decide, shape the first slice. Then let the code answer.
 
-Four moves. Stop as soon as the next slice would only answer a question you are
+Five moves. Stop as soon as the next slice would only answer a question you are
 about to guess at. That is the first gate, and it arrives in one command.
 
-**Not every change earns this beat.** One file, an obvious approach, no decision
+**Not every change needs this skill.** One file, an obvious approach, no decision
 a reader would want recorded: that is `jnk-oneshot`. Say so and switch.
 
 ## 1. Understand — 70% of the flow
@@ -24,6 +24,8 @@ paid for those decisions. Then read the three or four files that decide the
 answer: the entry point, the code under change, its tests, one sibling that
 solves a similar problem. State what the code does before what you expect it to
 do, and label an interpretation as an interpretation.
+
+Read the `writing` skill before you write the thread file or a design doc.
 
 Write `.ai/threads/<slug>.md` (create `.ai/threads/` when it is missing):
 
@@ -54,6 +56,12 @@ takes the option list.
 
 Ask the user which they would defend, then wait. The call is theirs; your job is
 to make the trade-off legible.
+
+Aim for a reasonable design, not the final one. Refactoring makes a later change
+cheap, so test a flexible design with one question: how hard would it be to
+refactor the simple shape into it? If that is easy, ship the simple shape. Build
+the hook for a change nobody asked for only when the refactor out of the simple
+shape is genuinely hard.
 
 Bad: "Option A is cleaner. Proceeding with A."
 
@@ -94,14 +102,90 @@ state, so a fresh session resumes with `jnk-pickup`.
 
 Designing slices three and four is speculation the first checkpoint will correct.
 
+## 5. Draw the design
+
+After the route is in the thread file, always make a standalone interactive page:
+
+`docs/designs/<slug>.html`
+
+The page is the same design, not a second design. The thread file or the
+Markdown file is the source. If the page and the source disagree, fix the source
+first.
+
+The page must include:
+
+- the evidence, in numbers;
+- each failure mode, with one real example;
+- the options, side by side, with example output for each;
+- one visual model per option. The reader changes one input and sees the result;
+- the first slice, as something the reader can click or toggle;
+- the route;
+- the decision you need from the user.
+
+A system design page MUST also show the system, not only the interface. Add
+these views:
+
+- a layer or dependency diagram with each seam named;
+- an end-to-end data flow that names the value passed at each step;
+- a responsibility split that shows what code decides and what a model decides;
+- a complexity view (calls, latency, state, or modules) against the current system;
+- a seam table naming the caller, the input, the owner, and the output.
+
+A flow diagram is not a model. For each option, show the input, the step, the
+output, and what the option leaves wrong. Use the same example across options so
+the reader can compare. The recommended option gets the full live path. Each
+other option gets the smallest model that proves the difference. If an option
+leaves a count wrong, show that.
+
+Do not preassign an outcome to make an option look better. Show what the system
+assigns and what the persona decides. A role changes what the persona examines
+and the order it examines; it does not choose the verdict. Use the same fixed
+verdict set for every role and artifact. Do not generate a new set per role or
+per artifact.
+
+Make it one file:
+
+- no build step;
+- no external fonts, scripts, images, or network requests;
+- use the project design system when one exists;
+- support light and dark themes;
+- work at 1440px and 390px;
+- use real buttons and controls, not clickable `div` elements;
+- respect `prefers-reduced-motion`.
+
+Write the copy with the `writing` skill. The reader has ADHD:
+
+- answer first;
+- one idea per line;
+- short common words;
+- cut every sentence that only repeats the last one;
+- no em dashes;
+- keep code, paths, and quoted text exact.
+
+A page that only restates the Markdown is a failure. Make the difference visible
+with a chart, tab, toggle, or before/after pair. Do not explain the same idea
+three times. One visual model per option is enough. Label illustrative data.
+
+Verify before you report:
+
+1. Open the page in a real browser.
+2. Test every tab, toggle, option, theme switch, and option model.
+3. Check the console for errors.
+4. Check that the page body does not scroll sideways at 390px.
+5. Read the page as a stranger. If a section needs a second read, rewrite it.
+
+When a Markdown design file exists, link it and the HTML file to each other. Do
+not commit unless the user asks.
+
 When the user wants to move the design around or decide on it together, put it
-on an interactive board with `jnk-whiteboard`.
+on an interactive board with `jnk-whiteboard` instead of a read-only page.
 
 ## Output
 
 Thread file written / the decision and its trade-off / the first-slice contract
 and failure paths / the acceptance test that fails / the numbered route / what
-this does not touch / the next beat to run.
+this does not touch / the interactive design page, checked in a browser / one
+visual model per fix / the next skill to run.
 
 ## Next
 

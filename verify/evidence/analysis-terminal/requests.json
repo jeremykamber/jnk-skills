@@ -1,0 +1,278 @@
+[
+  {
+    "url": "http://127.0.0.1:60308/i/v0/e/",
+    "method": "POST",
+    "resourceType": "ping",
+    "contentType": "application/json",
+    "body": {
+      "api_key": "phc_test",
+      "event": "run_started",
+      "distinct_id": "a816915c-b549-4d2c-9070-ccf6dc4aa22e",
+      "properties": {
+        "source": "analysis",
+        "runId": "analysis-1797209789640-8v76f",
+        "personaCount": 3,
+        "$lib": "kynd"
+      },
+      "timestamp": "2026-12-14T00:56:29.641Z"
+    },
+    "sources": [
+      "request",
+      "route"
+    ],
+    "at": "2026-12-14T00:56:29.688Z"
+  },
+  {
+    "url": "http://127.0.0.1:60308/i/v0/e/",
+    "method": "POST",
+    "resourceType": "ping",
+    "contentType": "application/json",
+    "body": {
+      "api_key": "phc_test",
+      "event": "run_completed",
+      "distinct_id": "a816915c-b549-4d2c-9070-ccf6dc4aa22e",
+      "properties": {
+        "source": "analysis",
+        "runId": "analysis-1797209789640-8v76f",
+        "personaCount": 2,
+        "$lib": "kynd"
+      },
+      "timestamp": "2026-12-14T00:56:31.797Z"
+    },
+    "sources": [
+      "request",
+      "route"
+    ],
+    "at": "2026-12-14T00:56:31.805Z"
+  },
+  {
+    "url": "http://127.0.0.1:60308/i/v0/e/",
+    "method": "POST",
+    "resourceType": "ping",
+    "contentType": "application/json",
+    "body": {
+      "api_key": "phc_test",
+      "event": "run_started",
+      "distinct_id": "a816915c-b549-4d2c-9070-ccf6dc4aa22e",
+      "properties": {
+        "source": "analysis",
+        "runId": "analysis-1797209798579-qgr5v",
+        "personaCount": 3,
+        "$lib": "kynd"
+      },
+      "timestamp": "2026-12-14T00:56:38.579Z"
+    },
+    "sources": [
+      "request",
+      "route"
+    ],
+    "at": "2026-12-14T00:56:38.603Z"
+  },
+  {
+    "url": "http://127.0.0.1:60308/i/v0/e/",
+    "method": "POST",
+    "resourceType": "ping",
+    "contentType": "application/json",
+    "body": {
+      "api_key": "phc_test",
+      "event": "run_failed",
+      "distinct_id": "a816915c-b549-4d2c-9070-ccf6dc4aa22e",
+      "properties": {
+        "source": "analysis",
+        "runId": "analysis-1797209798579-qgr5v",
+        "reason": "stub pipeline failed on purpose",
+        "$lib": "kynd"
+      },
+      "timestamp": "2026-12-14T00:56:39.655Z"
+    },
+    "sources": [
+      "request",
+      "route"
+    ],
+    "at": "2026-12-14T00:56:39.662Z"
+  },
+  {
+    "url": "http://127.0.0.1:60308/i/v0/e/",
+    "method": "POST",
+    "resourceType": "ping",
+    "contentType": "application/json",
+    "body": {
+      "api_key": "phc_test",
+      "event": "run_started",
+      "distinct_id": "a816915c-b549-4d2c-9070-ccf6dc4aa22e",
+      "properties": {
+        "source": "analysis",
+        "runId": "analysis-1797209803731-2wjo3",
+        "personaCount": 3,
+        "$lib": "kynd"
+      },
+      "timestamp": "2026-12-14T00:56:43.731Z"
+    },
+    "sources": [
+      "request",
+      "route"
+    ],
+    "at": "2026-12-14T00:56:43.760Z"
+  },
+  {
+    "url": "http://127.0.0.1:60308/i/v0/e/",
+    "method": "POST",
+    "resourceType": "ping",
+    "contentType": "application/json",
+    "body": {
+      "api_key": "phc_test",
+      "event": "run_started",
+      "distinct_id": "a816915c-b549-4d2c-9070-ccf6dc4aa22e",
+      "properties": {
+        "source": "analysis",
+        "runId": "analysis-1797209829205-pk9xd",
+        "personaCount": 3,
+        "$lib": "kynd"
+      },
+      "timestamp": "2026-12-14T00:57:09.205Z"
+    },
+    "sources": [
+      "request",
+      "route"
+    ],
+    "at": "2026-12-14T00:57:09.346Z"
+  },
+  {
+    "url": "http://127.0.0.1:60308/i/v0/e/",
+    "method": "POST",
+    "resourceType": "ping",
+    "contentType": "application/json",
+    "body": {
+      "api_key": "phc_test",
+      "event": "run_started",
+      "distinct_id": "a816915c-b549-4d2c-9070-ccf6dc4aa22e",
+      "properties": {
+        "source": "analysis",
+        "runId": "analysis-1797209841086-mpoel",
+        "personaCount": 3,
+        "$lib": "kynd"
+      },
+      "timestamp": "2026-12-14T00:57:21.086Z"
+    },
+    "sources": [
+      "request",
+      "route"
+    ],
+    "at": "2026-12-14T00:57:21.150Z"
+  },
+  {
+    "url": "http://127.0.0.1:60308/i/v0/e/",
+    "method": "POST",
+    "resourceType": "ping",
+    "contentType": "application/json",
+    "body": {
+      "api_key": "phc_test",
+      "event": "run_started",
+      "distinct_id": "a816915c-b549-4d2c-9070-ccf6dc4aa22e",
+      "properties": {
+        "source": "analysis",
+        "runId": "analysis-1797209859468-g6ekq",
+        "personaCount": 3,
+        "$lib": "kynd"
+      },
+      "timestamp": "2026-12-14T00:57:39.468Z"
+    },
+    "sources": [
+      "request",
+      "route"
+    ],
+    "at": "2026-12-14T00:57:39.531Z"
+  },
+  {
+    "url": "http://127.0.0.1:60308/i/v0/e/",
+    "method": "POST",
+    "resourceType": "ping",
+    "contentType": "application/json",
+    "body": {
+      "api_key": "phc_test",
+      "event": "run_failed",
+      "distinct_id": "a816915c-b549-4d2c-9070-ccf6dc4aa22e",
+      "properties": {
+        "source": "analysis",
+        "runId": "analysis-1797209859468-g6ekq",
+        "reason": "first answer: the run errored",
+        "$lib": "kynd"
+      },
+      "timestamp": "2026-12-14T00:57:42.357Z"
+    },
+    "sources": [
+      "request",
+      "route"
+    ],
+    "at": "2026-12-14T00:57:42.432Z"
+  },
+  {
+    "url": "http://127.0.0.1:60308/i/v0/e/",
+    "method": "POST",
+    "resourceType": "ping",
+    "contentType": "application/json",
+    "body": {
+      "api_key": "phc_test",
+      "event": "run_started",
+      "distinct_id": "a816915c-b549-4d2c-9070-ccf6dc4aa22e",
+      "properties": {
+        "source": "analysis",
+        "runId": "analysis-1797209872554-vpeoc",
+        "personaCount": 3,
+        "$lib": "kynd"
+      },
+      "timestamp": "2026-12-14T00:57:52.555Z"
+    },
+    "sources": [
+      "request",
+      "route"
+    ],
+    "at": "2026-12-14T00:57:52.670Z"
+  },
+  {
+    "url": "http://127.0.0.1:60308/i/v0/e/",
+    "method": "POST",
+    "resourceType": "ping",
+    "contentType": "application/json",
+    "body": {
+      "api_key": "phc_test",
+      "event": "run_completed",
+      "distinct_id": "a816915c-b549-4d2c-9070-ccf6dc4aa22e",
+      "properties": {
+        "source": "analysis",
+        "runId": "analysis-1797209872554-vpeoc",
+        "personaCount": 1,
+        "$lib": "kynd"
+      },
+      "timestamp": "2026-12-14T00:57:57.482Z"
+    },
+    "sources": [
+      "request",
+      "route"
+    ],
+    "at": "2026-12-14T00:57:57.511Z"
+  },
+  {
+    "url": "http://127.0.0.1:60308/i/v0/e/",
+    "method": "POST",
+    "resourceType": "ping",
+    "contentType": "application/json",
+    "body": {
+      "api_key": "phc_test",
+      "event": "run_completed",
+      "distinct_id": "a816915c-b549-4d2c-9070-ccf6dc4aa22e",
+      "properties": {
+        "source": "analysis",
+        "runId": "analysis-1797209872554-vpeoc",
+        "personaCount": 1,
+        "$lib": "kynd"
+      },
+      "timestamp": "2026-12-14T00:57:57.170Z"
+    },
+    "sources": [
+      "request",
+      "route"
+    ],
+    "at": "2026-12-14T00:57:57.226Z"
+  }
+]

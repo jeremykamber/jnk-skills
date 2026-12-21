@@ -1,0 +1,353 @@
+{
+  "completed": {
+    "runId": "analysis-1797209789640-8v76f",
+    "record": {
+      "id": "analysis-1797209789640-8v76f",
+      "status": "COMPLETED",
+      "error": null,
+      "responses": 2
+    },
+    "run_started": [
+      {
+        "api_key": "phc_test",
+        "event": "run_started",
+        "distinct_id": "a816915c-b549-4d2c-9070-ccf6dc4aa22e",
+        "properties": {
+          "source": "analysis",
+          "runId": "analysis-1797209789640-8v76f",
+          "personaCount": 3,
+          "$lib": "kynd"
+        },
+        "timestamp": "2026-12-14T00:56:29.641Z",
+        "_source": "request",
+        "_sources": [
+          "request",
+          "route"
+        ],
+        "_at": "2026-12-14T00:56:29.688Z"
+      }
+    ],
+    "run_completed": [
+      {
+        "api_key": "phc_test",
+        "event": "run_completed",
+        "distinct_id": "a816915c-b549-4d2c-9070-ccf6dc4aa22e",
+        "properties": {
+          "source": "analysis",
+          "runId": "analysis-1797209789640-8v76f",
+          "personaCount": 2,
+          "$lib": "kynd"
+        },
+        "timestamp": "2026-12-14T00:56:31.797Z",
+        "_source": "request",
+        "_sources": [
+          "request",
+          "route"
+        ],
+        "_at": "2026-12-14T00:56:31.805Z"
+      }
+    ],
+    "run_failed": []
+  },
+  "error": {
+    "runId": "analysis-1797209798579-qgr5v",
+    "record": {
+      "id": "analysis-1797209798579-qgr5v",
+      "status": "ERROR",
+      "error": "stub pipeline failed on purpose",
+      "responses": 0
+    },
+    "run_started": [
+      {
+        "api_key": "phc_test",
+        "event": "run_started",
+        "distinct_id": "a816915c-b549-4d2c-9070-ccf6dc4aa22e",
+        "properties": {
+          "source": "analysis",
+          "runId": "analysis-1797209798579-qgr5v",
+          "personaCount": 3,
+          "$lib": "kynd"
+        },
+        "timestamp": "2026-12-14T00:56:38.579Z",
+        "_source": "request",
+        "_sources": [
+          "request",
+          "route"
+        ],
+        "_at": "2026-12-14T00:56:38.603Z"
+      }
+    ],
+    "run_completed": [],
+    "run_failed": [
+      {
+        "api_key": "phc_test",
+        "event": "run_failed",
+        "distinct_id": "a816915c-b549-4d2c-9070-ccf6dc4aa22e",
+        "properties": {
+          "source": "analysis",
+          "runId": "analysis-1797209798579-qgr5v",
+          "reason": "stub pipeline failed on purpose",
+          "$lib": "kynd"
+        },
+        "timestamp": "2026-12-14T00:56:39.655Z",
+        "_source": "request",
+        "_sources": [
+          "request",
+          "route"
+        ],
+        "_at": "2026-12-14T00:56:39.662Z"
+      }
+    ]
+  },
+  "cancelled": {
+    "runId": "analysis-1797209803731-2wjo3",
+    "listControls": [
+      "Cancel analysis Analysis — Pasted text"
+    ],
+    "detailControls": [
+      "Cancel analysis"
+    ],
+    "clicked": true,
+    "clickedDetail": true,
+    "cancelPosts": [
+      {
+        "method": "POST",
+        "path": "/api/vps/requests",
+        "body": {
+          "requestId": "analysis-1797209803731-2wjo3"
+        }
+      }
+    ],
+    "run_started": [
+      {
+        "api_key": "phc_test",
+        "event": "run_started",
+        "distinct_id": "a816915c-b549-4d2c-9070-ccf6dc4aa22e",
+        "properties": {
+          "source": "analysis",
+          "runId": "analysis-1797209803731-2wjo3",
+          "personaCount": 3,
+          "$lib": "kynd"
+        },
+        "timestamp": "2026-12-14T00:56:43.731Z",
+        "_source": "request",
+        "_sources": [
+          "request",
+          "route"
+        ],
+        "_at": "2026-12-14T00:56:43.760Z"
+      }
+    ],
+    "record_after_control": {
+      "id": "analysis-1797209803731-2wjo3",
+      "status": "CANCELLED",
+      "error": null,
+      "responses": 0
+    },
+    "record_after_answer_arrived": {
+      "id": "analysis-1797209803731-2wjo3",
+      "status": "CANCELLED",
+      "error": null,
+      "responses": 0
+    },
+    "run_completed_total": [],
+    "run_failed_total": [],
+    "record_after_reload": {
+      "id": "analysis-1797209803731-2wjo3",
+      "status": "CANCELLED",
+      "error": null,
+      "responses": 0
+    },
+    "reloadJourney": {
+      "runId": "analysis-1797209841086-mpoel",
+      "record_after_abandoning_reload": {
+        "id": "analysis-1797209841086-mpoel",
+        "status": "IN_PROGRESS",
+        "error": null,
+        "responses": 0
+      },
+      "controls_offered_after_reload": [
+        "Cancel analysis Analysis — Pasted text",
+        "Analysis — Pasted textCancelledPasted text3 personasDec 13, 04:57 PM·Dec 13, 04:57 PM",
+        "Analysis — Pasted textCancelledPasted text3 personasDec 13, 04:56 PM·Dec 13, 04:56 PM"
+      ],
+      "clicked": true,
+      "cancelPosts": [
+        {
+          "method": "POST",
+          "path": "/api/vps/requests",
+          "body": {
+            "requestId": "analysis-1797209841086-mpoel"
+          }
+        }
+      ],
+      "record_after_control": {
+        "id": "analysis-1797209841086-mpoel",
+        "status": "CANCELLED",
+        "error": null,
+        "responses": 0
+      },
+      "record_after_answer": {
+        "id": "analysis-1797209841086-mpoel",
+        "status": "CANCELLED",
+        "error": null,
+        "responses": 0
+      },
+      "run_completed_total": 0,
+      "run_failed_total": 0
+    },
+    "run_completed_after_reload": 0,
+    "run_failed_after_reload": 0,
+    "detailRun": {
+      "runId": "analysis-1797209829205-pk9xd",
+      "clicked": true,
+      "cancelPosts": [
+        {
+          "method": "POST",
+          "path": "/api/vps/requests",
+          "body": {
+            "requestId": "analysis-1797209829205-pk9xd"
+          }
+        }
+      ],
+      "run_started": [
+        {
+          "api_key": "phc_test",
+          "event": "run_started",
+          "distinct_id": "a816915c-b549-4d2c-9070-ccf6dc4aa22e",
+          "properties": {
+            "source": "analysis",
+            "runId": "analysis-1797209829205-pk9xd",
+            "personaCount": 3,
+            "$lib": "kynd"
+          },
+          "timestamp": "2026-12-14T00:57:09.205Z",
+          "_source": "request",
+          "_sources": [
+            "request",
+            "route"
+          ],
+          "_at": "2026-12-14T00:57:09.346Z"
+        }
+      ],
+      "record_after_control": {
+        "id": "analysis-1797209829205-pk9xd",
+        "status": "CANCELLED",
+        "error": null,
+        "responses": 0
+      },
+      "record_after_late_answer": {
+        "id": "analysis-1797209829205-pk9xd",
+        "status": "CANCELLED",
+        "error": null,
+        "responses": 0
+      },
+      "run_completed_total": [],
+      "run_failed_total": []
+    }
+  },
+  "adversarial": {
+    "runId": "analysis-1797209859468-g6ekq",
+    "record": {
+      "id": "analysis-1797209859468-g6ekq",
+      "status": "ERROR",
+      "error": "first answer: the run errored",
+      "responses": 0
+    },
+    "run_started": [
+      {
+        "api_key": "phc_test",
+        "event": "run_started",
+        "distinct_id": "a816915c-b549-4d2c-9070-ccf6dc4aa22e",
+        "properties": {
+          "source": "analysis",
+          "runId": "analysis-1797209859468-g6ekq",
+          "personaCount": 3,
+          "$lib": "kynd"
+        },
+        "timestamp": "2026-12-14T00:57:39.468Z",
+        "_source": "request",
+        "_sources": [
+          "request",
+          "route"
+        ],
+        "_at": "2026-12-14T00:57:39.531Z"
+      }
+    ],
+    "run_completed": [],
+    "run_failed": [
+      {
+        "api_key": "phc_test",
+        "event": "run_failed",
+        "distinct_id": "a816915c-b549-4d2c-9070-ccf6dc4aa22e",
+        "properties": {
+          "source": "analysis",
+          "runId": "analysis-1797209859468-g6ekq",
+          "reason": "first answer: the run errored",
+          "$lib": "kynd"
+        },
+        "timestamp": "2026-12-14T00:57:42.357Z",
+        "_source": "request",
+        "_sources": [
+          "request",
+          "route"
+        ],
+        "_at": "2026-12-14T00:57:42.432Z"
+      }
+    ],
+    "analyzeResultPolls": 2,
+    "pollKinds": [
+      "vps",
+      "vps"
+    ]
+  },
+  "twoObservers": {
+    "runId": "analysis-1797209872554-vpeoc",
+    "record": {
+      "id": "analysis-1797209872554-vpeoc",
+      "status": "COMPLETED",
+      "error": null,
+      "responses": 1
+    },
+    "run_completed": 2,
+    "run_failed": 0,
+    "bodies": [
+      {
+        "api_key": "phc_test",
+        "event": "run_completed",
+        "distinct_id": "a816915c-b549-4d2c-9070-ccf6dc4aa22e",
+        "properties": {
+          "source": "analysis",
+          "runId": "analysis-1797209872554-vpeoc",
+          "personaCount": 1,
+          "$lib": "kynd"
+        },
+        "timestamp": "2026-12-14T00:57:57.482Z",
+        "_source": "request",
+        "_sources": [
+          "request",
+          "route"
+        ],
+        "_at": "2026-12-14T00:57:57.511Z"
+      },
+      {
+        "api_key": "phc_test",
+        "event": "run_completed",
+        "distinct_id": "a816915c-b549-4d2c-9070-ccf6dc4aa22e",
+        "properties": {
+          "source": "analysis",
+          "runId": "analysis-1797209872554-vpeoc",
+          "personaCount": 1,
+          "$lib": "kynd"
+        },
+        "timestamp": "2026-12-14T00:57:57.170Z",
+        "_source": "request",
+        "_sources": [
+          "request",
+          "route"
+        ],
+        "_at": "2026-12-14T00:57:57.226Z"
+      }
+    ]
+  }
+}

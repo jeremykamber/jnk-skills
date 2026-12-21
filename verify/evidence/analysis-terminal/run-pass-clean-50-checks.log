@@ -1,0 +1,66 @@
+[sandbox cancel24] copying app source into /Users/jeremykamber/.codeaf/v3/projects/-Users-jeremykamber-Developer-repos-kynd/01M9RQTSN2BBG2NVJH7TGC7X0P/trees/24/verify/sandboxes/cancel24
+[sandbox cancel24] cloning node_modules cache from /Users/jeremykamber/Developer/repos/kynd (800 MB on paper, clonefile in practice)
+[sandbox cancel24] cloning node_modules from cache (clonefile)
+[sandbox cancel24] wrote .env (5 lines)
+[sandbox cancel24] started bun next dev -p 3472 (pid 64512); waiting for HTTP 200
+[sandbox cancel24] up on http://localhost:3472 in 62323 ms
+PASS  boot: the page hydrated and the demo batch loaded -- blocked=none; batch text nodes=1
+[4-completed] runId analysis-1797209789640-8v76f
+PASS  4. exactly one run_started -- 1 body(ies)
+PASS  4. exactly one run_completed -- 1 body(ies)
+PASS  4. zero run_failed -- 0 body(ies)
+PASS  4. run_completed.properties.source is analysis -- {"source":"analysis","runId":"analysis-1797209789640-8v76f","personaCount":2,"$lib":"kynd"}
+PASS  4. run_completed.runId EQUALS run_started.runId -- analysis-1797209789640-8v76f vs analysis-1797209789640-8v76f
+PASS  4. the record ends COMPLETED -- status COMPLETED
+PASS  4. the dashboard shows the run as Completed -- status chip 'Completed' visible
+PASS  4. the visible list text says Completed -- 1 occurrence(s) of Completed on screen
+PASS  4. the completed run's detail page rendered the responses -- persona card visible
+PASS  4. the visible detail text names the persona -- Stub Persona on screen
+[5-error] runId analysis-1797209798579-qgr5v
+PASS  5. exactly one run_started -- 1 body(ies)
+PASS  5. exactly one run_failed -- 1 body(ies)
+PASS  5. ZERO run_completed -- 0 body(ies)
+PASS  5. run_failed.properties.source is analysis -- {"source":"analysis","runId":"analysis-1797209798579-qgr5v","reason":"stub pipeline failed on purpose","$lib":"kynd"}
+PASS  5. run_failed.runId EQUALS run_started.runId -- analysis-1797209798579-qgr5v vs analysis-1797209798579-qgr5v
+PASS  5. the record ends ERROR -- status ERROR
+PASS  5. run_failed carries the stub reason -- stub pipeline failed on purpose
+PASS  5. the detail page tells the user why it failed -- error text rendered
+PASS  5. the visible detail text carries the failure reason -- reason visible on screen
+[6-cancel] runId analysis-1797209803731-2wjo3
+[6-cancel-detail] runId analysis-1797209829205-pk9xd
+[6-cancel-after-reload] runId analysis-1797209841086-mpoel
+PASS  6. cancel control: the analysis list offers one -- Cancel analysis Analysis — Pasted text
+PASS  6. cancel control: the run detail page offers one -- Cancel analysis
+PASS  6. the control could be clicked on the list page -- clicked
+PASS  6. the detail page control could be clicked -- clicked
+PASS  6. cancel POSTs this run's id to the VPS (server-side abort) -- 1 POST(s): [{"requestId":"analysis-1797209803731-2wjo3"}]
+PASS  6. the detail page cancel POSTs this run's id to the VPS -- 1 POST(s): [{"requestId":"analysis-1797209829205-pk9xd"}]
+PASS  6. the record ends CANCELLED -- status CANCELLED
+PASS  6. no run_completed for the cancelled runId -- 0 body(ies)
+PASS  6. no run_failed for the cancelled runId -- 0 body(ies)
+PASS  6. a late answer does not revive the cancelled run -- status after the answer arrived is CANCELLED
+PASS  6. a reload keeps the run CANCELLED, not In Progress forever -- status after reload is CANCELLED
+PASS  6. a reload emits no terminal event for the cancelled run -- run_completed=0, run_failed=0
+PASS  6. the screen still says Cancelled after a reload -- Cancelled chip visible
+PASS  6. a run abandoned by a reload is still in progress (the reported symptom) -- status after reloading mid-run is IN_PROGRESS
+PASS  6. after that reload the user is still offered a cancel control -- Cancel analysis Analysis — Pasted text | Analysis — Pasted textCancelledPasted text3 personasDec 13, 04:57 PM·Dec 13, 04:57 PM | Analysis — Pasted textCancelledPasted text3 personasDec 13, 04:56 PM·Dec 13, 04:56 PM
+PASS  6. that control can still stop the abandoned run -- clicked
+PASS  6. the abandoned run then ends CANCELLED -- status CANCELLED
+PASS  6. stopping it POSTs to the VPS -- 1 POST(s): [{"requestId":"analysis-1797209841086-mpoel"}]
+PASS  6. stopping an abandoned run emits no terminal event -- run_completed=0, run_failed=0
+PASS  6. it stays CANCELLED afterwards -- status CANCELLED
+PASS  6. the list shows the run as Cancelled -- Cancelled chip visible
+PASS  6. the detail-page cancel also ends CANCELLED -- status CANCELLED
+PASS  6. an answer in flight at cancel time writes no terminal event -- run_completed=0, run_failed=0
+PASS  6. the record stays CANCELLED after that answer lands -- status CANCELLED
+PASS  6. the detail page shows the run as cancelled -- cancelled text visible
+[7-adversarial] runId analysis-1797209859468-g6ekq
+PASS  7. the stub was polled at least twice -- 2 GET(s) of analyze-result
+PASS  7. exactly ONE terminal event lands -- run_completed=0, run_failed=1
+PASS  7. the one terminal event is run_failed (the first answer wins) -- run_failed=1, run_completed=0
+PASS  7. the record stays ERROR, not overwritten by the later result -- status ERROR
+[8-two-observers] runId analysis-1797209872554-vpeoc
+FAIL  FYI BREAK. one run observed by two tabs emits exactly one terminal event -- dashboard poller + detail-page reconnection poller: run_completed=2, run_failed=0, record=COMPLETED
+
+evidence: verify/evidence/analysis-terminal/
+PASS  analysis terminal (50 checks)

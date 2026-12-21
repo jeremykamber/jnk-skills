@@ -1,0 +1,169 @@
+[
+  {
+    "url": "http://127.0.0.1:3502/i/v0/e/",
+    "method": "POST",
+    "resourceType": "ping",
+    "contentType": "application/json",
+    "body": {
+      "api_key": "phc_test",
+      "event": "landing_cta_clicked",
+      "distinct_id": "19157e4f-64ec-4a25-bb03-851f64d90ba4",
+      "properties": {
+        "cta": "hero",
+        "$lib": "kynd"
+      },
+      "timestamp": "2026-12-13T23:46:32.767Z"
+    },
+    "sources": [
+      "request",
+      "route"
+    ],
+    "at": "2026-12-13T23:46:32.772Z"
+  },
+  {
+    "url": "http://127.0.0.1:3502/i/v0/e/",
+    "method": "POST",
+    "resourceType": "ping",
+    "contentType": "application/json",
+    "body": {
+      "api_key": "phc_test",
+      "event": "landing_cta_clicked",
+      "distinct_id": "19157e4f-64ec-4a25-bb03-851f64d90ba4",
+      "properties": {
+        "cta": "hero",
+        "$lib": "kynd"
+      },
+      "timestamp": "2026-12-13T23:46:32.984Z"
+    },
+    "sources": [
+      "request",
+      "route"
+    ],
+    "at": "2026-12-13T23:46:32.989Z"
+  },
+  {
+    "url": "http://127.0.0.1:3502/i/v0/e/",
+    "method": "POST",
+    "resourceType": "ping",
+    "contentType": "application/json",
+    "body": {
+      "api_key": "phc_test",
+      "event": "landing_cta_clicked",
+      "distinct_id": "anon-1797205594269-k5ssbpa7kl",
+      "properties": {
+        "cta": "hero",
+        "$lib": "kynd"
+      },
+      "timestamp": "2026-12-13T23:46:34.269Z"
+    },
+    "sources": [
+      "request",
+      "route"
+    ],
+    "at": "2026-12-13T23:46:34.278Z"
+  },
+  {
+    "url": "http://127.0.0.1:3502/i/v0/e/",
+    "method": "POST",
+    "resourceType": "ping",
+    "contentType": "application/json",
+    "body": {
+      "api_key": "phc_test",
+      "event": "landing_cta_clicked",
+      "distinct_id": "   ",
+      "properties": {
+        "cta": "hero",
+        "$lib": "kynd"
+      },
+      "timestamp": "2026-12-13T23:46:35.602Z"
+    },
+    "sources": [
+      "request",
+      "route"
+    ],
+    "at": "2026-12-13T23:46:35.612Z"
+  },
+  {
+    "url": "http://127.0.0.1:3502/i/v0/e/",
+    "method": "POST",
+    "resourceType": "ping",
+    "contentType": "application/json",
+    "body": {
+      "api_key": "phc_test",
+      "event": "landing_cta_clicked",
+      "distinct_id": "0cc677b1-6e8c-4761-b97f-9399ebabef99",
+      "properties": {
+        "cta": "hero",
+        "$lib": "kynd"
+      },
+      "timestamp": "2026-12-13T23:46:36.985Z"
+    },
+    "sources": [
+      "request",
+      "route"
+    ],
+    "at": "2026-12-13T23:46:36.993Z"
+  },
+  {
+    "url": "http://127.0.0.1:3502/i/v0/e/",
+    "method": "POST",
+    "resourceType": "fetch",
+    "contentType": "application/json",
+    "body": {
+      "api_key": "phc_test",
+      "event": "landing_cta_clicked",
+      "distinct_id": "16111b68-1e7f-4e21-a02e-dce01e153da9",
+      "properties": {
+        "cta": "hero",
+        "$lib": "kynd"
+      },
+      "timestamp": "2026-12-13T23:46:38.112Z"
+    },
+    "sources": [
+      "request",
+      "route"
+    ],
+    "at": "2026-12-13T23:46:38.125Z"
+  },
+  {
+    "url": "http://127.0.0.1:3502/i/v0/e/",
+    "method": "POST",
+    "resourceType": "ping",
+    "contentType": "application/json",
+    "body": {
+      "api_key": "phc_test",
+      "event": "landing_cta_clicked",
+      "distinct_id": "555a4619-321d-451f-b41b-e3c96cff3143",
+      "properties": {
+        "cta": "hero",
+        "$lib": "kynd"
+      },
+      "timestamp": "2026-12-13T23:46:39.418Z"
+    },
+    "sources": [
+      "request"
+    ],
+    "at": "2026-12-13T23:46:39.425Z"
+  },
+  {
+    "url": "http://127.0.0.1:3502/i/v0/e/",
+    "method": "POST",
+    "resourceType": "ping",
+    "contentType": "application/json",
+    "body": {
+      "api_key": "phc_test",
+      "event": "landing_cta_clicked",
+      "distinct_id": "17967b3a-6bbf-4ba3-a9eb-759a211702ac",
+      "properties": {
+        "cta": "hero",
+        "$lib": "kynd"
+      },
+      "timestamp": "2026-12-13T23:46:41.900Z"
+    },
+    "sources": [
+      "request",
+      "route"
+    ],
+    "at": "2026-12-13T23:46:41.905Z"
+  }
+]

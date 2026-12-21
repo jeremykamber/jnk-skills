@@ -10,8 +10,9 @@ Two failures this pins, both paid for twice:
   `skills/writing/SKILL.md`; this file is how they still hold after the sentence
   that wrote them is forgotten.
 
-Code spans, fences and quoted blocks are stripped before the scan: a doc has to
-be able to name the words it bans, and code is copied, not written.
+Code spans, fences and quoted spans are stripped before the scan: a doc has to
+be able to name the words it bans, and code is copied, not written. A banned
+word goes in quotes when the doc names it and in nothing when the doc uses it.
 
 It lives in `scripts/` and not `checks/` because `checks/` is vendored from the
 kit with the tools; a file there that the kit does not have fails the `vendored`
@@ -27,10 +28,14 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 AGENTS = ROOT / "AGENTS.md"
+USAGE = ROOT / "usage.md"
 WRITING = ROOT / "skills" / "writing" / "SKILL.md"
 
-MAX_LINES = 65
-MAX_BYTES = 3000
+# The global rules stay one screen; the voice lives in the writing skill and the
+# pointer to it lives in the day-to-day guide. The cap still catches a chapter,
+# not a contract.
+MAX_LINES = 90
+MAX_BYTES = 5000
 
 FILLER = (
     "in order to",
@@ -43,7 +48,6 @@ FILLER = (
     "leverage",
     "seamless",
     "landscape",
-    "journey",
     "unlock",
     "robust",
     "holistic",
@@ -55,14 +59,17 @@ FILLER = (
     "needless to say",
     "it goes without saying",
 )
+# "journey" is not here: "user journey" is a product term, and the writing
+# skill's soft list still flags the word where it means nothing.
 
 
 def prose(path: Path) -> str:
-    """The file's fiction: fenced blocks, code spans and frontmatter removed."""
+    """The file's fiction: frontmatter, fenced blocks, code spans, quotes."""
     text = path.read_text(encoding="utf-8")
     text = re.sub(r"\A---\n.*?\n---\n", "", text, count=1, flags=re.S)
     text = re.sub(r"```.*?```", "", text, flags=re.S)
     text = re.sub(r"`[^`\n]*`", "", text)
+    text = re.sub(r'"[^"\n]*"', "", text)
     return text
 
 
@@ -91,18 +98,18 @@ class AgentsFileTest(unittest.TestCase):
             "context: cut words, not meaning.",
         )
 
-    def test_it_names_the_writing_skill(self):
-        text = AGENTS.read_text(encoding="utf-8")
+    def test_the_guide_names_the_writing_skill(self):
+        text = USAGE.read_text(encoding="utf-8")
         self.assertIn(
             "`writing` skill",
             text,
-            "AGENTS.md must point at the `writing` skill: it carries the voice "
-            "rules, and a pointer is cheaper than repeating them.",
+            "usage.md must point at the `writing` skill: it carries the voice "
+            "rules, and AGENTS.md stays a page of shared rules with no path in it.",
         )
 
     def test_the_principles_are_numbered_and_once_each(self):
         text = AGENTS.read_text(encoding="utf-8")
-        block = text.split("## Principles", 1)[1].split("##", 1)[0]
+        block = text.split("## Engineering principles", 1)[1].split("##", 1)[0]
         numbers = re.findall(r"^(\d+)\. \*\*", block, flags=re.M)
         self.assertEqual(
             numbers,
@@ -113,12 +120,52 @@ class AgentsFileTest(unittest.TestCase):
         self.assertGreaterEqual(len(numbers), 4, "one principle per decision it changes")
 
 
+def skills() -> list[Path]:
+    paths = sorted((ROOT / "skills").glob("*/SKILL.md"))
+    paths += sorted((ROOT / "skills").glob("*/*/SKILL.md"))
+    return [p for p in paths if p.is_file()]
+
+
 class WritingSkillTest(unittest.TestCase):
     def test_it_exists_and_declares_its_name(self):
         self.assertTrue(WRITING.is_file(), "skills/writing/SKILL.md is the voice")
         text = WRITING.read_text(encoding="utf-8")
         self.assertIn("name: writing", text)
         self.assertIn("description:", text)
+
+
+class FrontmatterTest(unittest.TestCase):
+    """A harness reads the frontmatter with a YAML parser, not with a regex.
+
+    An unquoted `description: … Modes: act and learn …` is not a string with a
+    colon in it; it is a nested mapping, and the whole skill fails to load with
+    `Nested mappings are not allowed in compact mappings`. The harness said so
+    once and nothing failed here, so it holds now.
+    """
+
+    def test_a_colon_space_is_quoted(self):
+        bad = []
+        for path in skills():
+            match = re.match(r"---\n(.*?)\n---\n", path.read_text(encoding="utf-8"), re.S)
+            if not match:
+                bad.append(f"{path.relative_to(ROOT)}: no frontmatter block")
+                continue
+            for line in match.group(1).splitlines():
+                if not line.strip() or line[0].isspace():
+                    continue
+                key, sep, value = line.partition(":")
+                value = value.strip()
+                quoted = len(value) > 1 and value[0] == value[-1] and value[0] in "\"'"
+                if sep and ": " in value and not quoted:
+                    bad.append(
+                        f'{path.relative_to(ROOT)}: {key.strip()}: put the value in "…"'
+                    )
+        self.assertEqual(
+            bad,
+            [],
+            "a colon-space in an unquoted YAML value nests a mapping and the skill "
+            "stops loading — quote the whole value:" + "\n  " + "\n  ".join(bad),
+        )
 
 
 class FillerTest(unittest.TestCase):

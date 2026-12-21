@@ -1,14 +1,13 @@
 ---
 name: jnk-commit
 description: Write a session's work as a story of conventional commits, split into coherent chapters. Use when a unit of change is finished and its history should read well.
-disable-model-invocation: true
 ---
 
 # Commit
 
 > One chapter per commit, in the order the work happened.
 
-You commit checkpoints while you build, so nothing is ever unrecorded. This beat
+You commit checkpoints while you build, so nothing is ever unrecorded. This skill
 turns those checkpoints into the history a reviewer wants.
 
 ## Steps
@@ -30,6 +29,11 @@ turns those checkpoints into the history a reviewer wants.
    `type` is feat, fix, refactor, test, docs, chore or perf. One line is the
    default; add a short body only when the subject leaves a reviewer guessing.
    Read the `writing` skill before you write the message.
+
+   A `refactor` commit keeps behaviour frozen: name the move in the subject
+   (`extract matchesDone`), and put nothing else in that commit. A reason a
+   future reader will need again — why the odd branch exists, why the retry is
+   three — belongs in the code. The log is where a reader looks last.
 
    Bad: `fix: stuff` — names nothing, and the reviewer has to read the diff.
 

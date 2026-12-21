@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Plant Tracker — inner page</title>
+    <meta name="description" content="A tiny demo app for the 442 rubric self test." />
+    <link rel="icon" href="/good/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/good/style.css" />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to main content</a>
+    <header>
+      <p class="brand">Plant Tracker</p>
+      <nav aria-label="Main">
+        <a href="/good/" >Home</a>
+        <a href="/good/plants">Plants</a>
+        <a href="/good/add">Add a plant</a>
+        <a href="/good/about">About</a>
+      </nav>
+      <a href="/good/account">Sign in</a>
+      <div class="lang">
+        <button lang="en">EN</button>
+        <button lang="es">ES</button>
+      </div>
+    </header>
+
+    <main id="main">
+      <h1>Your plants this week</h1>
+      <p>Three plants are due for water. Log a plant and the chart updates.</p>
+
+      <section aria-labelledby="log-h">
+        <h2 id="log-h">Log a plant</h2>
+        <form id="log-form">
+          <label for="name">Plant name</label>
+          <input id="name" name="name" type="text" />
+          <label for="hours">Watering minutes</label>
+          <input id="hours" name="hours" type="number" inputmode="numeric" min="0" max="180" value="2" />
+          <button type="submit">Save this plant</button>
+        </form>
+        <p id="status" role="status">Nothing saved yet.</p>
+      </section>
+
+      <section aria-labelledby="chart-h">
+        <h2 id="chart-h">Watering by plant</h2>
+        <div class="bars" role="img" aria-label="Basil 4 minutes, Fern 2 minutes, Cactus 0 minutes">
+          <span style="width: 80%"><span class="bar"></span></span>
+        </div>
+        <table>
+          <caption>Watering minutes by plant</caption>
+          <thead>
+            <tr><th scope="col">Plant</th><th scope="col">Minutes</th></tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row">Basil</th><td>4</td></tr>
+            <tr><th scope="row">Fern</th><td>2</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <figure>
+        <video controls width="480" height="270" poster="/good/poster.png">
+          <source src="/good/clip.mp4" type="video/mp4" />
+          <track kind="captions" src="/good/captions.vtt" srclang="en" label="English" />
+        </video>
+        <figcaption>How to water a plant, in 20 seconds.</figcaption>
+      </figure>
+
+      <img src="/good/photo.png" alt="A basil plant on a windowsill" width="320" height="200" />
+    </main>
+
+    <footer>
+      <p>Built for the 442 self test.</p>
+    </footer>
+    <script src="/good/app.js"></script>
+  </body>
+</html>

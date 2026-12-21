@@ -1,0 +1,19 @@
+flow: analysis-terminal
+written: 2026-12-14T00:58:04.842Z
+sandbox: http://localhost:3472 (boot 62323 ms, reused=false)
+stub: http://127.0.0.1:60308
+captured events: 12
+page errors: none
+
+#01  event=run_started  runId=analysis-1797209789640-8v76f  source=analysis  personaCount=3  distinct_id=a816915c-b549-4d2c-9070-ccf6dc4aa22e
+#02  event=run_completed  runId=analysis-1797209789640-8v76f  source=analysis  personaCount=2  distinct_id=a816915c-b549-4d2c-9070-ccf6dc4aa22e
+#03  event=run_started  runId=analysis-1797209798579-qgr5v  source=analysis  personaCount=3  distinct_id=a816915c-b549-4d2c-9070-ccf6dc4aa22e
+#04  event=run_failed  runId=analysis-1797209798579-qgr5v  source=analysis  reason="stub pipeline failed on purpose"  distinct_id=a816915c-b549-4d2c-9070-ccf6dc4aa22e
+#05  event=run_started  runId=analysis-1797209803731-2wjo3  source=analysis  personaCount=3  distinct_id=a816915c-b549-4d2c-9070-ccf6dc4aa22e
+#06  event=run_started  runId=analysis-1797209829205-pk9xd  source=analysis  personaCount=3  distinct_id=a816915c-b549-4d2c-9070-ccf6dc4aa22e
+#07  event=run_started  runId=analysis-1797209841086-mpoel  source=analysis  personaCount=3  distinct_id=a816915c-b549-4d2c-9070-ccf6dc4aa22e
+#08  event=run_started  runId=analysis-1797209859468-g6ekq  source=analysis  personaCount=3  distinct_id=a816915c-b549-4d2c-9070-ccf6dc4aa22e
+#09  event=run_failed  runId=analysis-1797209859468-g6ekq  source=analysis  reason="first answer: the run errored"  distinct_id=a816915c-b549-4d2c-9070-ccf6dc4aa22e
+#10  event=run_started  runId=analysis-1797209872554-vpeoc  source=analysis  personaCount=3  distinct_id=a816915c-b549-4d2c-9070-ccf6dc4aa22e
+#11  event=run_completed  runId=analysis-1797209872554-vpeoc  source=analysis  personaCount=1  distinct_id=a816915c-b549-4d2c-9070-ccf6dc4aa22e
+#12  event=run_completed  runId=analysis-1797209872554-vpeoc  source=analysis  personaCount=1  distinct_id=a816915c-b549-4d2c-9070-ccf6dc4aa22e

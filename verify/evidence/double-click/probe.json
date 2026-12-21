@@ -1,0 +1,39 @@
+{
+  "checks": [
+    {
+      "name": "1 an unsettled run keeps the submit disabled long after the action returned",
+      "pass": true,
+      "detail": "disabled=true after 5000 ms; label=\"Generating...\"; polls for the run=7"
+    },
+    {
+      "name": "1 a forced press during an unsettled run starts no second run",
+      "pass": true,
+      "detail": "POSTs=1; run_started=1; ids=[\"pt-probe-long-1\"]; the one run kept polling (7 -> 11)"
+    },
+    {
+      "name": "2 the run's terminal state releases the form in place",
+      "pass": true,
+      "detail": "after the result arrived the button reads \"Generate Personas\" and is enabled"
+    },
+    {
+      "name": "2 a new run is accepted after the previous run settled",
+      "pass": true,
+      "detail": "run_started=1; POSTs=1; ids=[\"pt-probe-long-1\"]"
+    },
+    {
+      "name": "3 a reload mid-run leaves the form usable (the guard is per page, not persisted)",
+      "pass": true,
+      "detail": "disabled=false"
+    },
+    {
+      "name": "4 a failed run releases the submit guard and shows the error",
+      "pass": true,
+      "detail": "submit usable again=true; error text nodes=3; screenshot=/Users/jeremykamber/.codeaf/v3/projects/-Users-jeremykamber-Developer-repos-kynd/01M9RQTSN2BBG2NVJH7TGC7X0P/trees/26/verify/evidence/guard-probe/4-error-released.png"
+    },
+    {
+      "name": "5 a survey double-click starts exactly one run",
+      "pass": true,
+      "detail": "survey ready=true; POSTs=1; run_started=1; ids=[\"pt-probe-survey-1\"]"
+    }
+  ]
+}

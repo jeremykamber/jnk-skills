@@ -1,0 +1,13 @@
+flow: landing
+written: 2026-12-13T23:50:17.303Z
+captured events: 6
+raw capture requests: 6
+capture mechanisms per request: request+route
+
+#01  event=landing_cta_clicked  distinct_id=a300097b-817a-43a7-9462-c5aab1f965b4  runId=-  cta=hero  source=-  timestamp=2026-12-13T23:50:10.450Z  delivery=request+route
+#02  event=landing_cta_clicked  distinct_id=a300097b-817a-43a7-9462-c5aab1f965b4  runId=-  cta=footer  source=-  timestamp=2026-12-13T23:50:13.582Z  delivery=request+route
+#03  event=landing_cta_clicked  distinct_id=a300097b-817a-43a7-9462-c5aab1f965b4  runId=-  cta=hero  source=-  timestamp=2026-12-13T23:50:14.365Z  delivery=request+route
+#04  event=landing_cta_clicked  distinct_id=a300097b-817a-43a7-9462-c5aab1f965b4  runId=-  cta=footer  source=-  timestamp=2026-12-13T23:50:15.282Z  delivery=request+route
+#05  event=landing_cta_clicked  distinct_id=anon-1797205816349-to825ze0du  runId=-  cta=hero  source=-  timestamp=2026-12-13T23:50:16.349Z  delivery=request+route
+#06  event=landing_cta_clicked  distinct_id=anon-1797205817215-19ndmfgle2z  runId=-  cta=footer  source=-  timestamp=2026-12-13T23:50:17.215Z  delivery=request+route
+

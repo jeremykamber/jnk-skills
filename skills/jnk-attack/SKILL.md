@@ -8,7 +8,7 @@ disable-model-invocation: true
 
 > Assume it is broken. Then prove it is not, or find the crack.
 
-The first five tests anyone writes are the same five. This beat goes where nobody
+The first five tests anyone writes are the same five. This skill goes where nobody
 looks.
 
 ## Steps
@@ -24,6 +24,9 @@ looks.
    - Collections: 0, 1, 2, n−1, n, n+1.
    - Strings: empty, max length, unicode, injection.
    - Time: epoch, leap year, Feb 29, DST, timezone.
+   - Errors: every caught exception, every "not found", every retry and timeout.
+     More than 90% of production failures in distributed systems come from error
+     handling, and that code runs least, so it rots unseen (PSD ch. 10).
 
    Boundaries are where bugs live.
 

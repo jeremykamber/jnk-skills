@@ -20,6 +20,10 @@ disable-model-invocation: true
    it should. For tactics — bisection, minimisation, archaeology — read
    `references/playbook.md`.
 
+   A rename or an extraction that makes the bug visible is worth doing now, as
+   its own behaviour-preserving commit. Drop it if it does not help. Keep the
+   refactor separate from the fix, so the fix diff says only what it fixes.
+
 3. **What changed?** Most bugs are regressions. Run `git log -p` over the area,
    `git blame`, and diff from last-known-good. Name the commit, or say the bug is
    old.

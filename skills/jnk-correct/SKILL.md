@@ -26,7 +26,8 @@ disable-model-invocation: true
    purpose in a scratch file and watch the check reject it. A guard nobody has
    seen fail is a guard you do not know works.
 
-4. **Pair it with its enforcement** in the project's `AGENTS.md` rule table:
+4. **Pair it with its enforcement** in the project's `AGENTS.md` rule table.
+   Read the `writing` skill before you write the rule line:
 
    | Rule | Enforced by |
    | --- | --- |
@@ -45,6 +46,17 @@ was already there for the first two corrections.
 
 Good: a `--scoped` default in the test runner, plus one check that fails when a
 test command runs the full tree at a checkpoint.
+
+## Scheduled propose mode
+
+`scripts/jnk-scheduler.sh install correct --project <dir> --every 2d` runs this
+skill every other day as a report. It finds corrections that repeated, picks the
+rung, drafts the check, and writes the proposal to `<project>/.ai/reports/`.
+It edits nothing.
+
+The report is a queue, not a verdict. Read it, run this skill interactively, and
+approve the rung before the check lands. A rung chosen without a person in the
+loop is how a guard gets added for the wrong mistake.
 
 ## Next
 

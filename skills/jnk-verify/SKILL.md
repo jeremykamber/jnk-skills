@@ -58,6 +58,11 @@ depth --changed --base <ref> --baseline /tmp/base.json --json        # on the br
 finding: fix it, or write one line explaining why the finding is wrong. A finding
 you neither fix nor answer is one you decided to keep; say so.
 
+Then scan the diff for prose the change made false. `depth` catches a comment
+that repeats code; nothing catches a comment, a doc or a README that still
+describes the old behaviour. Fix those here. A decision a reader will need again
+belongs in the code, not only in the commit log.
+
 ## 5. Audit against the rules
 
 Hand the diff and the `AGENTS.md` files themselves — the machine's and the

@@ -1,0 +1,98 @@
+[sandbox persona] copying app source into /Users/jeremykamber/.codeaf/v3/projects/-Users-jeremykamber-Developer-repos-kynd/01M9RQTSN2BBG2NVJH7TGC7X0P/trees/26/verify/sandboxes/persona
+[sandbox persona] cloning node_modules cache from /Users/jeremykamber/Developer/repos/kynd (800 MB on paper, clonefile in practice)
+[sandbox persona] cloning node_modules from cache (clonefile)
+[sandbox persona] wrote .env (5 lines)
+[sandbox persona] started bun next dev -p 4003 (pid 2948); waiting for HTTP 200
+[sandbox persona] up on http://localhost:4003 in 23067 ms
+sandbox http://localhost:4003 (boot 23067 ms, reused=false); stub http://127.0.0.1:4103
+
+── A. freeform run, count 7, entered from /dashboard ──
+PASS  freeform: the count field shows 7 and the submit is enabled
+        #persona-count="7"; submit enabled=true, label="Generate Personas"
+PASS  A1 FREEFORM: exactly one run_started was emitted
+        1 captured; events seen this session: run_started
+PASS  A1 FREEFORM: properties.source === "description"
+        source="description"
+PASS  A1 FREEFORM: properties.runId is a non-empty string
+        runId="pt-stub-freeform-a1"
+PASS  A1 FREEFORM: properties.personaCount equals the form's 7
+        personaCount=7; form field="7"
+PASS  A3 FREEFORM: the run_started runId is the runId the stub resolved
+        captured runId=pt-stub-freeform-a1; persona-result polls carrying it=2; all polled ids=["pt-stub-freeform-a1"]
+PASS  A3 FREEFORM: the run completed into a batch carrying that runId (IndexedDB persona-storage)
+        batch batch-mxmuvzq1-mkyrq runId=pt-stub-freeform-a1 personas=1
+PASS  A3 FREEFORM: the dashboard lists the finished batch as a card
+        cards=1; url=http://localhost:4003/dashboard; body="Kynd Personas Interviews Analyses Feedback Personas New Batch 1 Generated Personas 1 personas · from description Dec 13, 09:52 PM 1 Personas Ready View Batch Run Analysis"
+PASS  A3 FREEFORM: the generated persona is on screen in the batch's persona grid
+        card shown=false; "Stub Persona" occurrences=1; url=http://localhost:4003/dashboard
+
+── B. reload: the batch and its runId survive ──
+PASS  B: after a reload the batch is still stored with its runId
+        batch batch-mxmuvzq1-mkyrq runId=pt-stub-freeform-a1
+PASS  B: after a reload the dashboard still shows that batch
+        shown as persona grid; activeBatchId=batch-mxmuvzq1-mkyrq; url=http://localhost:4003/dashboard
+
+── C. guided survey run, count 4 ──
+PASS  C: the survey submit is enabled once every required answer is given
+        enabled=true after 2 answer round(s); chips that refused the click=[]
+PASS  A2 SURVEY: exactly one run_started was emitted
+        1 captured
+PASS  A2 SURVEY: properties.source === "description" (the survey shares the description pipeline)
+        source="description"
+PASS  A2 SURVEY: properties.personaCount equals the form's 4
+        personaCount=4; form field="4"
+PASS  A2 SURVEY: the dashboard shows that batch
+        cards=0, "Stub Persona"=1; url=http://localhost:4003/dashboard
+PASS  A2/A3 SURVEY: the run_started runId is the runId the stub resolved
+        captured runId=pt-stub-survey-b1; polls carrying it=2
+PASS  A2/A3 SURVEY: the run completed into a batch carrying that runId
+        batch batch-mxmuw4qa-tjjfn runId=pt-stub-survey-b1
+
+── D. reload after completion, submit a second freeform run (count 3) ──
+PASS  D: the second run's form is ready (submit enabled)
+        submit enabled=true; navigation=client menu
+PASS  A5 RELOAD+SUBMIT: exactly one new run_started
+        1 captured
+PASS  A5 RELOAD+SUBMIT: the second run has a different runId from the first
+        first=pt-stub-freeform-a1 second=pt-stub-freeform-c1
+PASS  A5 RELOAD+SUBMIT: the second run resolved under its own runId
+        batch batch-mxmuw97h-xjuqx runId=pt-stub-freeform-c1
+PASS  A5 RELOAD+SUBMIT: the first run's batch was not reused; a second batch was added
+        batches for the first runId=1; batch count 2 -> 3
+
+── E. double-click: two separate mouse presses ~50 ms apart ──
+FAIL  A4 DOUBLE-CLICK (two presses 50 ms apart): exactly one run_started
+        run_started=2; generate-personas POSTs=2; runIds=["pt-stub-dblclick-e1","pt-stub-dblclick-e1"]; measured gap between presses=56 ms; submit disabled at the second press=false; disabled samples between the presses=2/25
+FAIL  A4 DOUBLE-CLICK: exactly one generate-personas POST reached the backend
+        POSTs=2
+PASS  A4 DOUBLE-CLICK: the one run still completed into one batch
+        batch batch-mxmuwb8c-31j0z runId=pt-stub-dblclick-e1
+
+── E2. the same double-click, backend answering after 1500 ms ──
+PASS  A4 DOUBLE-CLICK against a slow backend (1500 ms): exactly one run_started and one POST
+        run_started=1; POSTs=1; runIds=["pt-stub-dblclick-slow-e2"]; measured gap=59 ms; submit disabled at the second press=true; disabled samples between the presses=26/26
+
+── F. same-tick double click: one gesture, one run ──
+FAIL  F SAME-TICK DOUBLE CLICK: exactly one run_started
+        run_started=2; POSTs=2; ids=["pt-stub-tick-f1","pt-stub-tick-f2"]
+FAIL  F SAME-TICK DOUBLE CLICK: exactly one generate-personas POST and one runId
+        POSTs=2; ids=["pt-stub-tick-f1","pt-stub-tick-f2"]
+
+── G. back button pressed 250 ms after submit, backend delayed 1500 ms ──
+PASS  G BACK BUTTON: at most one run_started, carrying the live runId
+        run_started=1; runIds=["pt-stub-back-g1"]; backend runId=pt-stub-back-g1; url after back=http://localhost:4003/dashboard
+PASS  G BACK BUTTON: the run that started before navigating away still resolved
+        polls for the id=2; batch=batch-mxmuwyaf-yqp87; run_started=1
+
+── cross-cutting ──
+PASS  every run_started body carries a runId (none undefined)
+        9 bodies: ["pt-stub-freeform-a1","pt-stub-survey-b1","pt-stub-freeform-c1","pt-stub-dblclick-e1","pt-stub-dblclick-e1","pt-stub-dblclick-slow-e2","pt-stub-tick-f1","pt-stub-tick-f2","pt-stub-back-g1"]
+PASS  every run_started runId was polled back by the app (no orphaned id)
+        all 9 ids appear in persona-result polls
+PASS  no app chunk was blocked and the page never threw (it hydrated)
+        0 blocked responses, 0 pageerrors
+PASS  the freeform count reached the backend as 7 (the click's blur committed it)
+        counts the backend saw: [7,4,3,2,2,2,2,2,2]
+
+evidence: /Users/jeremykamber/.codeaf/v3/projects/-Users-jeremykamber-Developer-repos-kynd/01M9RQTSN2BBG2NVJH7TGC7X0P/trees/26/verify/evidence/persona-runs
+RESULT FAIL (31/35)

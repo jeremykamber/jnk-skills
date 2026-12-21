@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Responsive images — Plant Tracker test page</title>
+    <link rel="icon" href="/good/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/good/style.css" />
+  </head>
+  <body>
+    <header>
+      <nav aria-label="Main">
+        <a href="/good/">Home</a>
+        <a href="/good/plants">Plants</a>
+        <a href="/good/responsive.html" aria-current="page">Responsive images</a>
+      </nav>
+    </header>
+    <main id="main">
+      <h1>Two files for one picture</h1>
+      <p>On a phone the browser should pick the small file. On a desktop it picks the large one.</p>
+      <img
+        src="/good/photo.png"
+        srcset="/good/small.png 200w, /good/photo.png 400w"
+        sizes="(max-width: 600px) 120px, 400px"
+        width="400"
+        height="250"
+        alt="A forest canopy, sized differently for phone and desktop"
+      />
+    </main>
+  </body>
+</html>

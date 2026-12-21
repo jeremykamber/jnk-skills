@@ -1,0 +1,254 @@
+[
+  {
+    "api_key": "phc_test",
+    "event": "run_started",
+    "distinct_id": "d97b5d77-755e-4d5d-9f9a-b0c0d2abb530",
+    "properties": {
+      "source": "description",
+      "runId": "pt-stub-freeform-a1",
+      "personaCount": 7,
+      "$lib": "kynd"
+    },
+    "timestamp": "2026-12-14T06:04:08.199Z",
+    "_source": "request",
+    "_sources": [
+      "request",
+      "route"
+    ],
+    "_at": "2026-12-14T06:04:08.204Z"
+  },
+  {
+    "api_key": "phc_test",
+    "event": "run_completed",
+    "distinct_id": "d97b5d77-755e-4d5d-9f9a-b0c0d2abb530",
+    "properties": {
+      "source": "description",
+      "runId": "pt-stub-freeform-a1",
+      "personaCount": 1,
+      "$lib": "kynd"
+    },
+    "timestamp": "2026-12-14T06:04:09.438Z",
+    "_source": "request",
+    "_sources": [
+      "request",
+      "route"
+    ],
+    "_at": "2026-12-14T06:04:09.451Z"
+  },
+  {
+    "api_key": "phc_test",
+    "event": "run_started",
+    "distinct_id": "d97b5d77-755e-4d5d-9f9a-b0c0d2abb530",
+    "properties": {
+      "source": "description",
+      "runId": "pt-stub-survey-b1",
+      "personaCount": 4,
+      "$lib": "kynd"
+    },
+    "timestamp": "2026-12-14T06:04:15.463Z",
+    "_source": "request",
+    "_sources": [
+      "request",
+      "route"
+    ],
+    "_at": "2026-12-14T06:04:15.468Z"
+  },
+  {
+    "api_key": "phc_test",
+    "event": "run_completed",
+    "distinct_id": "d97b5d77-755e-4d5d-9f9a-b0c0d2abb530",
+    "properties": {
+      "source": "description",
+      "runId": "pt-stub-survey-b1",
+      "personaCount": 1,
+      "$lib": "kynd"
+    },
+    "timestamp": "2026-12-14T06:04:16.484Z",
+    "_source": "request",
+    "_sources": [
+      "request",
+      "route"
+    ],
+    "_at": "2026-12-14T06:04:16.488Z"
+  },
+  {
+    "api_key": "phc_test",
+    "event": "run_started",
+    "distinct_id": "d97b5d77-755e-4d5d-9f9a-b0c0d2abb530",
+    "properties": {
+      "source": "description",
+      "runId": "pt-stub-freeform-c1",
+      "personaCount": 3,
+      "$lib": "kynd"
+    },
+    "timestamp": "2026-12-14T06:04:21.312Z",
+    "_source": "request",
+    "_sources": [
+      "request",
+      "route"
+    ],
+    "_at": "2026-12-14T06:04:21.315Z"
+  },
+  {
+    "api_key": "phc_test",
+    "event": "run_completed",
+    "distinct_id": "d97b5d77-755e-4d5d-9f9a-b0c0d2abb530",
+    "properties": {
+      "source": "description",
+      "runId": "pt-stub-freeform-c1",
+      "personaCount": 1,
+      "$lib": "kynd"
+    },
+    "timestamp": "2026-12-14T06:04:22.338Z",
+    "_source": "request",
+    "_sources": [
+      "request",
+      "route"
+    ],
+    "_at": "2026-12-14T06:04:22.340Z"
+  },
+  {
+    "api_key": "phc_test",
+    "event": "run_started",
+    "distinct_id": "d97b5d77-755e-4d5d-9f9a-b0c0d2abb530",
+    "properties": {
+      "source": "description",
+      "runId": "pt-stub-dblclick-e1",
+      "personaCount": 2,
+      "$lib": "kynd"
+    },
+    "timestamp": "2026-12-14T06:04:23.913Z",
+    "_source": "request",
+    "_sources": [
+      "request",
+      "route"
+    ],
+    "_at": "2026-12-14T06:04:23.915Z"
+  },
+  {
+    "api_key": "phc_test",
+    "event": "run_completed",
+    "distinct_id": "d97b5d77-755e-4d5d-9f9a-b0c0d2abb530",
+    "properties": {
+      "source": "description",
+      "runId": "pt-stub-dblclick-e1",
+      "personaCount": 1,
+      "$lib": "kynd"
+    },
+    "timestamp": "2026-12-14T06:04:24.929Z",
+    "_source": "request",
+    "_sources": [
+      "request",
+      "route"
+    ],
+    "_at": "2026-12-14T06:04:24.931Z"
+  },
+  {
+    "api_key": "phc_test",
+    "event": "run_started",
+    "distinct_id": "d97b5d77-755e-4d5d-9f9a-b0c0d2abb530",
+    "properties": {
+      "source": "description",
+      "runId": "pt-stub-dblclick-slow-e2",
+      "personaCount": 2,
+      "$lib": "kynd"
+    },
+    "timestamp": "2026-12-14T06:04:32.306Z",
+    "_source": "request",
+    "_sources": [
+      "request",
+      "route"
+    ],
+    "_at": "2026-12-14T06:04:32.313Z"
+  },
+  {
+    "api_key": "phc_test",
+    "event": "run_completed",
+    "distinct_id": "d97b5d77-755e-4d5d-9f9a-b0c0d2abb530",
+    "properties": {
+      "source": "description",
+      "runId": "pt-stub-dblclick-slow-e2",
+      "personaCount": 1,
+      "$lib": "kynd"
+    },
+    "timestamp": "2026-12-14T06:04:33.333Z",
+    "_source": "request",
+    "_sources": [
+      "request",
+      "route"
+    ],
+    "_at": "2026-12-14T06:04:33.335Z"
+  },
+  {
+    "api_key": "phc_test",
+    "event": "run_started",
+    "distinct_id": "d97b5d77-755e-4d5d-9f9a-b0c0d2abb530",
+    "properties": {
+      "source": "description",
+      "runId": "pt-stub-tick-f1",
+      "personaCount": 2,
+      "$lib": "kynd"
+    },
+    "timestamp": "2026-12-14T06:04:42.838Z",
+    "_source": "request",
+    "_sources": [
+      "request",
+      "route"
+    ],
+    "_at": "2026-12-14T06:04:42.842Z"
+  },
+  {
+    "api_key": "phc_test",
+    "event": "run_completed",
+    "distinct_id": "d97b5d77-755e-4d5d-9f9a-b0c0d2abb530",
+    "properties": {
+      "source": "description",
+      "runId": "pt-stub-tick-f1",
+      "personaCount": 1,
+      "$lib": "kynd"
+    },
+    "timestamp": "2026-12-14T06:04:43.862Z",
+    "_source": "request",
+    "_sources": [
+      "request",
+      "route"
+    ],
+    "_at": "2026-12-14T06:04:43.864Z"
+  },
+  {
+    "api_key": "phc_test",
+    "event": "run_started",
+    "distinct_id": "d97b5d77-755e-4d5d-9f9a-b0c0d2abb530",
+    "properties": {
+      "source": "description",
+      "runId": "pt-stub-back-g1",
+      "personaCount": 2,
+      "$lib": "kynd"
+    },
+    "timestamp": "2026-12-14T06:04:53.867Z",
+    "_source": "request",
+    "_sources": [
+      "request",
+      "route"
+    ],
+    "_at": "2026-12-14T06:04:53.876Z"
+  },
+  {
+    "api_key": "phc_test",
+    "event": "run_completed",
+    "distinct_id": "d97b5d77-755e-4d5d-9f9a-b0c0d2abb530",
+    "properties": {
+      "source": "description",
+      "runId": "pt-stub-back-g1",
+      "personaCount": 1,
+      "$lib": "kynd"
+    },
+    "timestamp": "2026-12-14T06:04:54.902Z",
+    "_source": "request",
+    "_sources": [
+      "request",
+      "route"
+    ],
+    "_at": "2026-12-14T06:04:54.906Z"
+  }
+]
