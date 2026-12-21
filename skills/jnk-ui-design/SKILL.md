@@ -102,7 +102,25 @@ Silently following the weaker rule is not.
 - **Metadata is laid out, never punctuated.** No `·`, `•` or `|` between facts.
   Slots, components, or lines.
 - **Structure is felt, not seen.** Hairlines before borders, borders before
-  surfaces, surfaces before shadows. Shadows belong to overlays.
+  surfaces, surfaces before shadows. Shadows belong to overlays. This governs
+  surfaces: it never excuses a control with no affordance.
+- **Clickable reads as clickable at rest.** A row action is visibly a control:
+  a border, a fill, or a trailing glyph, and the same affordance on every row.
+  Ghost text is for dismiss and menu items only. An action a reviewer finds
+  only by hovering is hidden from the operator who does not know to hover.
+- **Async state is durable.** If a request outlives a render, its busy state
+  lives in a store (server state or `localStorage`) and survives reload and a
+  background refresh. A stale revalidation response never replaces a control
+  mid-action, and a reload never shows a task as finished because the page
+  forgot it was running.
+- **Progress lives where results live.** An action that outlives a click shows
+  its running state where the result will appear (the toast corner), not only
+  on the button that started it. One card holds the whole story: running, then
+  done or failed. A tab switch must not hide it.
+- **Never freeze on a request.** A call that cannot be cancelled says so and
+  offers the only honest escape (reload); a throw before the request leaves the
+  UI must be caught in the same place. The busy flag is released only by an
+  answer, or shown as stalled, never silently forever.
 - **Every gap comes from the scale.** A gap below the smallest step means the
   group has too many parts — cut a part.
 - **Every state is designed**, including the one nobody photographs: empty,
