@@ -70,8 +70,9 @@ longer resolves. It touches nothing else.
 | Path | Holds |
 | --- | --- |
 | `skills/jnk-*` | The four build skills and the modes. One directory per skill, with deep material in `references/` that the agent reads on demand. |
-| `skills/writing/` | The voice for everything a person reads. `AGENTS.md` points here. |
-| `skills/misc/` | Non-coding skills: `teach`, `slides`, `create-exercise`, `explain`. |
+| `skills/writing/` | The voice for everything a person reads, and the 26 AI tells to edit out. `usage.md` points here. Its `references/` holds the deep material: sentence-level habits, messages and plans, explanatory writing, the AI-tell catalogue, engineering artifacts, and ten voice samples. |
+| `skills/voiceprint/` | Learns one person's writing voice from sentences they score in a local page. The rules live in `MANIFESTO.md` and the evidence in `SAMPLES.md`, beside the skill, so every project reads the same memory. |
+| `skills/misc/` | Non-coding skills: `teach`, `slides`, `create-exercise`, `explain`, `transfer-to-vps`. |
 | `tools/` | `gates`, `crap`, `depth`, `mutate-changed`, `bench`. Vendored from the uncle-bob-workflow kit, with a checksum manifest and `tools/sync-from-kit.sh`. |
 | `checks/` | Tests for those tools. `./tools/gates` runs them. |
 | `bench/` | The benchmark: seeds, series, tasks, arms, the matrix driver, and the results. |
@@ -108,10 +109,12 @@ The other skills cover the work beside those four:
 - `jnk-delegate` to hand work to another machine.
 - `jnk-interrogate` to test your own understanding of a repo.
 - `jnk-ui-design` and `jnk-verify-app` for interface work and scripted app runs.
+- `jnk-run` to drive one task to a checkable finish while you are away: a stated predicate, an isolated worktree, pre-answered permissions, and a morning audit.
 - `jnk-whiteboard` to lay a plan, design or set of options out as an interactive board the human edits and hands back.
 - `jnk-legacy` maps the older names to the current skills.
+- `voiceprint` to teach an agent how you write, one scored sentence at a time.
 
-Only `jnk-commit`, `jnk-grill`, `jnk-legacy`, `jnk-whiteboard`, and
+Only `jnk-commit`, `jnk-grill`, `jnk-legacy`, `jnk-whiteboard`, `voiceprint`, and
 `writing` are model-invocable.
 A model-invocable skill costs its description in the prompt on every turn, and
 the choice of skill is yours.

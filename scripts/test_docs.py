@@ -28,11 +28,12 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 AGENTS = ROOT / "AGENTS.md"
+USAGE = ROOT / "usage.md"
 WRITING = ROOT / "skills" / "writing" / "SKILL.md"
 
-# The output contract now carries two inline voice samples; the other eight
-# live in skills/writing/references/voice-samples.md. The cap still catches a
-# chapter, not a contract.
+# The global rules stay one screen; the voice lives in the writing skill and the
+# pointer to it lives in the day-to-day guide. The cap still catches a chapter,
+# not a contract.
 MAX_LINES = 90
 MAX_BYTES = 5000
 
@@ -47,7 +48,6 @@ FILLER = (
     "leverage",
     "seamless",
     "landscape",
-    "journey",
     "unlock",
     "robust",
     "holistic",
@@ -59,6 +59,8 @@ FILLER = (
     "needless to say",
     "it goes without saying",
 )
+# "journey" is not here: "user journey" is a product term, and the writing
+# skill's soft list still flags the word where it means nothing.
 
 
 def prose(path: Path) -> str:
@@ -96,18 +98,18 @@ class AgentsFileTest(unittest.TestCase):
             "context: cut words, not meaning.",
         )
 
-    def test_it_names_the_writing_skill(self):
-        text = AGENTS.read_text(encoding="utf-8")
+    def test_the_guide_names_the_writing_skill(self):
+        text = USAGE.read_text(encoding="utf-8")
         self.assertIn(
             "`writing` skill",
             text,
-            "AGENTS.md must point at the `writing` skill: it carries the voice "
-            "rules, and a pointer is cheaper than repeating them.",
+            "usage.md must point at the `writing` skill: it carries the voice "
+            "rules, and AGENTS.md stays a page of shared rules with no path in it.",
         )
 
     def test_the_principles_are_numbered_and_once_each(self):
         text = AGENTS.read_text(encoding="utf-8")
-        block = text.split("## Principles", 1)[1].split("##", 1)[0]
+        block = text.split("## Engineering principles", 1)[1].split("##", 1)[0]
         numbers = re.findall(r"^(\d+)\. \*\*", block, flags=re.M)
         self.assertEqual(
             numbers,

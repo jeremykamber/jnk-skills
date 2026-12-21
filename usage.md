@@ -20,7 +20,8 @@ time. This is the day-to-day.
 - **A skill proves it worked by running `gates`.** Verification is a command, not
   a judgment.
 - **Everything you read follows the `writing` skill.** Answer first, next action
-  last, plain English. `AGENTS.md` points at it rather than repeating it.
+  last, plain English. It carries the rules, and the AI tells to edit out;
+  `AGENTS.md` states only the one line every project shares.
 
 ## Where state lives
 
