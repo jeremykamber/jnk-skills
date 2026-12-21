@@ -1,0 +1,356 @@
+{
+  "board": "jnk-skills",
+  "rev": 1,
+  "state": {
+    "id": "jnk-skills",
+    "title": "jnk-skills: one change, four gates",
+    "shape": "route",
+    "rev": 1,
+    "nodes": [
+      {
+        "id": "s-design",
+        "kind": "stage",
+        "order": 1,
+        "title": "Design",
+        "icon": "doc",
+        "color": "sky",
+        "status": "done",
+        "_i": 0
+      },
+      {
+        "id": "s-build",
+        "kind": "stage",
+        "order": 2,
+        "title": "Implement",
+        "icon": "wrench",
+        "color": "butter",
+        "status": "active",
+        "_i": 1
+      },
+      {
+        "id": "s-verify",
+        "kind": "stage",
+        "order": 3,
+        "title": "Verify",
+        "icon": "shield",
+        "color": "mint",
+        "status": "todo",
+        "_i": 2
+      },
+      {
+        "id": "s-commit",
+        "kind": "stage",
+        "order": 4,
+        "title": "Commit",
+        "icon": "flag",
+        "color": "rose",
+        "status": "todo",
+        "_i": 3
+      },
+      {
+        "id": "n-thread",
+        "kind": "note",
+        "parent": "s-design",
+        "side": "above",
+        "order": 1,
+        "color": "peach",
+        "text": "Write .ai/threads/<slug>.md: the model, its IOUs and the route.",
+        "_i": 4
+      },
+      {
+        "id": "n-options",
+        "kind": "note",
+        "parent": "s-design",
+        "side": "above",
+        "order": 2,
+        "color": "peach",
+        "text": "Two whole-shape options for any decision you cannot reverse.",
+        "_i": 5
+      },
+      {
+        "id": "card-thread",
+        "kind": "card",
+        "parent": "s-design",
+        "order": 3,
+        "stamp": "DRAFT",
+        "icon": "doc",
+        "title": "Thread file holds the model, IOUs and route",
+        "body": "The session state lives in one gitignored file: .ai/threads/<slug>.md.\n- Model: behaviour today and the components that own it.\n- Every unknown is a numbered IOU, retired in place.\n- The route and its ledger carry the work across sessions.",
+        "sources": [
+          {
+            "label": "README.md"
+          },
+          {
+            "label": "skills/jnk-design/SKILL.md"
+          }
+        ],
+        "_i": 6,
+        "color": "paper"
+      },
+      {
+        "id": "n-slice",
+        "kind": "note",
+        "parent": "s-build",
+        "order": 1,
+        "color": "butter",
+        "check": false,
+        "text": "One vertical slice at a time, each with a checkpoint command.",
+        "_i": 7
+      },
+      {
+        "id": "card-slice",
+        "kind": "card",
+        "parent": "s-build",
+        "order": 2,
+        "stamp": "DELIVERED",
+        "icon": "box",
+        "title": "First slice builds end to end, with a gate that can say no",
+        "body": "A slice is vertical: it works end to end and leaves the system running.\n- A checkpoint command can answer no before the next slice starts.\n- The spec test is written from the requirement and seen red first.",
+        "sources": [
+          {
+            "label": "skills/jnk-implement/SKILL.md"
+          },
+          {
+            "label": "templates/gates.json"
+          }
+        ],
+        "_i": 8,
+        "color": "paper"
+      },
+      {
+        "id": "n-ledger",
+        "kind": "note",
+        "parent": "s-build",
+        "order": 3,
+        "color": "mint",
+        "check": true,
+        "text": "Ledger records each slice and its checkpoint.",
+        "_i": 9
+      },
+      {
+        "id": "n-gates",
+        "kind": "note",
+        "parent": "s-verify",
+        "order": 1,
+        "color": "butter",
+        "check": false,
+        "text": "Run the gate stack. It stops at the first failure, and its output is the instruction.",
+        "_i": 10
+      },
+      {
+        "id": "n-depth",
+        "kind": "note",
+        "parent": "s-verify",
+        "order": 2,
+        "color": "lilac",
+        "text": "depth --changed fails only on a finding missing from the committed baseline.",
+        "side": "above",
+        "_i": 11
+      },
+      {
+        "id": "card-gates",
+        "kind": "card",
+        "parent": "s-verify",
+        "order": 3,
+        "stamp": "OPEN",
+        "icon": "target",
+        "title": "What Verify must prove",
+        "body": "Every claim gets a command before the session ends.\n- The gate stack passes, including output assertions.\n- The real path runs, not a proxy.\n- The diff is audited against AGENTS.md.",
+        "sources": [
+          {
+            "label": "skills/jnk-verify/SKILL.md"
+          }
+        ],
+        "_i": 12,
+        "color": "paper"
+      },
+      {
+        "id": "card-docsize",
+        "kind": "card",
+        "parent": "s-verify",
+        "order": 4,
+        "stamp": "RISK",
+        "icon": "alert",
+        "title": "Doc voice test fails on AGENTS.md",
+        "body": "scripts/test_docs.py caps AGENTS.md at 90 lines and 5,000 bytes; the file is 117 lines.\n- Move detail into the skill that needs it, or delete a line.\n- This board's SKILL.md passes the filler and frontmatter checks.",
+        "sources": [
+          {
+            "label": "scripts/test_docs.py"
+          }
+        ],
+        "_i": 13,
+        "color": "paper",
+        "x": 976,
+        "y": 1056
+      },
+      {
+        "id": "n-story",
+        "kind": "note",
+        "parent": "s-commit",
+        "order": 1,
+        "color": "butter",
+        "check": false,
+        "text": "Turn each checkpoint into a one-line conventional commit.",
+        "_i": 14
+      },
+      {
+        "id": "n-voice",
+        "kind": "note",
+        "parent": "s-commit",
+        "order": 2,
+        "color": "butter",
+        "text": "Commit messages follow the writing skill.",
+        "_i": 15
+      },
+      {
+        "id": "n-checkpoint",
+        "kind": "note",
+        "parent": "s-verify",
+        "color": "mint",
+        "check": false,
+        "text": "Checkpoint: no slice starts before the previous gate exits 0."
+      }
+    ],
+    "edges": [],
+    "proposals": [
+      {
+        "id": "p1",
+        "status": "open",
+        "kind": "group",
+        "title": "Design inputs",
+        "detail": "These two notes hold the design stage's memory.",
+        "targets": [
+          "n-thread",
+          "n-options"
+        ]
+      },
+      {
+        "id": "p2",
+        "status": "open",
+        "kind": "owner",
+        "title": "Give the commit voice pass to Jeremy",
+        "detail": "Sets the owner on this note.",
+        "targets": [
+          "n-voice"
+        ],
+        "payload": {
+          "owner": "Jeremy"
+        }
+      },
+      {
+        "id": "p3",
+        "status": "open",
+        "kind": "action",
+        "title": "Add the doc-size fix as an action",
+        "detail": "Adds a checklist note under Verify.",
+        "targets": [
+          "s-verify"
+        ],
+        "payload": {
+          "parent": "s-verify",
+          "color": "mint",
+          "text": "Run scripts/test_docs.py after trimming AGENTS.md to 90 lines."
+        }
+      },
+      {
+        "id": "p4",
+        "status": "accepted",
+        "kind": "add",
+        "title": "Add a checkpoint rule under Verify",
+        "detail": "A note for the rule every slice obeys.",
+        "targets": [],
+        "payload": {
+          "node": {
+            "id": "n-checkpoint",
+            "kind": "note",
+            "parent": "s-verify",
+            "color": "mint",
+            "check": false,
+            "text": "Checkpoint: no slice starts before the previous gate exits 0."
+          }
+        },
+        "before": {},
+        "result": {
+          "nodeId": "n-checkpoint"
+        }
+      },
+      {
+        "id": "p5",
+        "status": "open",
+        "kind": "link",
+        "title": "Connect the thread to the slices",
+        "detail": "The approved route decides what the first slice is.",
+        "targets": [
+          "card-thread",
+          "n-slice"
+        ],
+        "payload": {
+          "label": "route shapes slices"
+        }
+      }
+    ],
+    "messages": [
+      {
+        "id": "m1",
+        "role": "agent",
+        "text": "This is the jnk-skills workflow on a board: four core skills, their notes and their evidence. Move something, accept a suggestion, or ask in the box, then press ⌘↵ (or Hand back)."
+      }
+    ],
+    "brief": {
+      "notes": [
+        "Source: README.md, AGENTS.md and the four core skill files. The board tracks one change through jnk-design, jnk-implement, jnk-verify and jnk-commit."
+      ]
+    },
+    "updatedAt": 1797721979025
+  },
+  "changes": {
+    "title": null,
+    "shape": null,
+    "added": [
+      {
+        "id": "n-checkpoint",
+        "kind": "note",
+        "label": "Checkpoint: no slice starts before the previous gate exits 0",
+        "node": {
+          "id": "n-checkpoint",
+          "kind": "note",
+          "parent": "s-verify",
+          "color": "mint",
+          "check": false,
+          "text": "Checkpoint: no slice starts before the previous gate exits 0.",
+          "_i": 16
+        }
+      }
+    ],
+    "edited": [],
+    "moved": [
+      {
+        "id": "card-docsize",
+        "label": "Doc voice test fails on AGENTS.md",
+        "x": 976,
+        "y": 1056
+      }
+    ],
+    "deleted": [],
+    "accepted": [
+      {
+        "id": "p4",
+        "kind": "add",
+        "title": "Add a checkpoint rule under Verify"
+      }
+    ],
+    "dismissed": [],
+    "reopened": [],
+    "checked": [],
+    "messages": [],
+    "edgesAdded": [],
+    "edgesRemoved": []
+  },
+  "summary": [
+    "accepted suggestions: p4 Add a checkpoint rule under Verify",
+    "added note: n-checkpoint \"Checkpoint: no slice starts before the previous gate exits 0\"",
+    "moved card-docsize \"Doc voice test fails on AGENTS.md\" to (976, 1056)"
+  ],
+  "source": "live-sync",
+  "syncedAt": "2026-12-19T23:12:59.249Z"
+}
