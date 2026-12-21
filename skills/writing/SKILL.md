@@ -8,7 +8,9 @@ description: "Write and edit anything a person reads (answers, docs, product cop
 > Say the thing. Then stop.
 
 The reader has a task and a short attention span. Plain English is not shallow
-thinking; it is thinking the reader can check.
+thinking; it is thinking the reader can check. The register is pragmatic,
+curious, collaborative, and confident without being absolute: no hype, no
+corporate language, no marketing phrasing.
 
 ## Pick the mode first
 
@@ -117,8 +119,10 @@ draft aloud and fix what sounds like a form letter.
    hasn't. Full forms signal a memo written for a file; expand only for legal or
    ceremonial register.
 2. **Mark an interruption once, with the lightest device.** Parentheses for a
-   short qualifier, a separate sentence for a long aside. Dashes for numeric
-   ranges. Don't let one mark do all the work.
+   short qualifier, a short example, or a definition: "temporary failures (like
+   API timeouts or database connection issues)". A separate sentence for a long
+   aside. Dashes for numeric ranges. Don't let one mark do all the work, and
+   don't wear parentheses out.
 3. **Let the spread carry the rhythm.** Machine prose is even more than it is
    long: same shape, same length, sentence after sentence. Put a short clause
    where the reader lands, and let a joined idea run long. Alternate a
@@ -128,6 +132,10 @@ draft aloud and fix what sounds like a form letter.
    explain, hand over. Never "own", "land", "field", "drive", "push", "surface",
    "leverage".
    If the verb could appear in a performance review, it isn't prose.
+   The same test names the plain noun: "the code that handles validation", not
+   "the validation layer"; "where this logic is handled", not "which component
+   owns this responsibility"; "temporary API failures", not "transient
+   failures"; "complexity", not "overhead".
 5. **An adjective classifies or it goes.** mandatory, cumulative, in-person
    narrow the noun. "credible", "most human", "cleanest", "robust" tell the reader
    what to think. Same test for adverbs.
@@ -158,7 +166,9 @@ draft aloud and fix what sounds like a form letter.
     point"), and "X is the part that..." (also "that's the part that matters",
     "X is what people remember"). Name the subject and the verb, and stop. Not
     every sentence carries a lesson: most should deliver a fact the reader can
-    use, and a sentence with no fact in it gets deleted.
+    use, and a sentence with no fact in it gets deleted. The test is the delete
+    test: remove the sentence, and if no fact leaves with it, it was
+    significance.
 12. **A possessive beats a relative clause.** "their floors", not "the floors they
     live on"; "your building", not "the building you live in"; "your classes",
     not "the classes you're taking". If the clause only says who the noun belongs
@@ -175,6 +185,11 @@ draft aloud and fix what sounds like a form letter.
 15. **A colon is a label, not a pause.** Use one for a list or a label, and
     rarely in prose. A colon before an explanation is a tell; a period or a
     comma carries it.
+16. **Name the concrete thing.** "Meet other residents", not "find your
+    people". "1 to 2 hours a week", not "a flexible commitment". A clear
+    repeated noun beats an "it" pointing at a whole clause.
+17. **No slogans, aphorisms, editorializing or hyperbole.** "Shipping beats
+    planning" is a slogan. State the fact it gestures at, or delete it.
 
 ## Orwell's six rules
 
@@ -284,7 +299,8 @@ A PR, an issue, a commit, and a design note explain a problem before they state
 a change. The reasoning sequence: current behavior, why it was reasonable at
 first, where it breaks down, the underlying reason, the change, the tradeoff.
 A reader who disagrees with the change should see which premise they disagree
-with.
+with. The natural openings are "The main issue is...", "The underlying problem
+is...", "I considered X, but...", and "The tradeoff here is...".
 
 - **PR:** Context, Changes, Tradeoffs. The alternatives considered and the
   downside that was accepted.
@@ -433,8 +449,9 @@ AI tells, with a Before and an After for each, lives in
   `robust`, `seamless`, `pivotal`, `intricate`, `showcase`, `additionally`,
   `crucial`, `enduring`, `meaningful`, `quietly`, `foster`, `empower`,
   `streamline`, `holistic`, `cutting-edge`, `revolutionary`, `game-changing`,
-  `best-in-class`, `paramount`, `elevate`, `basically`. One match proves nothing;
-  a cluster is the tell.
+  `best-in-class`, `paramount`, `elevate`, `basically`, `glitch`, and `shift`
+  used as a noun for a change ("the [adjective] shift"). `basically` becomes
+  "essentially". One match proves nothing; a cluster is the tell.
 - **Fetched hooks and rhythm tricks.** A cliché hook ("In today's fast-paced
   world..."), a rhetorical-question hook ("The best part? ..."), parallel
   anaphora ("It's the ability to excel. It's the ability to grow."), and
