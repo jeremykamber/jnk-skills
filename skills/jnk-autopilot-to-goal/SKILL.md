@@ -1,10 +1,10 @@
 ---
-name: jnk-run
+name: jnk-autopilot-to-goal
 description: "Run one task to a checkable finish without stopping: a stated predicate, an isolated worktree, pre-answered permissions, one decision row per iteration, and a morning audit. Use when you are stepping away and want the work driven to done, not watched."
 disable-model-invocation: true
 ---
 
-# Run
+# Autopilot to a goal
 
 > A loop you do not trust just produces unchecked work faster.
 

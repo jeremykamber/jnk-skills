@@ -109,7 +109,7 @@ The other skills cover the work beside those four:
 - `jnk-delegate` to hand work to another machine.
 - `jnk-interrogate` to test your own understanding of a repo.
 - `jnk-ui-design` and `jnk-verify-app` for interface work and scripted app runs.
-- `jnk-run` to drive one task to a checkable finish while you are away: a stated predicate, an isolated worktree, pre-answered permissions, and a morning audit.
+- `jnk-autopilot-to-goal` to drive one task to a checkable finish while you are away: a stated predicate, an isolated worktree, pre-answered permissions, and a morning audit.
 - `jnk-whiteboard` to lay a plan, design or set of options out as an interactive board the human edits and hands back.
 - `jnk-legacy` maps the older names to the current skills.
 - `voiceprint` to teach an agent how you write, one scored sentence at a time.
